@@ -1,0 +1,41 @@
+name: Release
+
+# Build installers for Linux, Windows, and macOS whenever you push a version
+# tag (e.g. `git tag v0.1.0 && git push --tags`), and attach them to a GitHub
+# Release. Can also be run manually from the Actions tab.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write # needed for electron-builder to create the Release
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Installs deps and rebuilds the node-pty native module for THIS OS
+      # (postinstall runs electron-rebuild) — this is why each platform is built
+      # on its own runner.
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build (electron-vite)
+        run: npm run build
+
+      - name: Package + publish to GitHub Release
+        run: npx --no-install electron-builder --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

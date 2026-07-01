@@ -1,0 +1,270 @@
+@font-face { font-family: 'Orbitron'; font-weight: 500; font-display: swap; src: url('./assets/fonts/Orbitron-500.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-weight: 700; font-display: swap; src: url('./assets/fonts/Orbitron-700.woff2') format('woff2'); }
+@font-face { font-family: 'Share Tech Mono'; font-weight: 400; font-display: swap; src: url('./assets/fonts/ShareTechMono-400.woff2') format('woff2'); }
+
+:root {
+  --bg: #07060a;
+  --panel: rgba(18, 16, 12, 0.66);
+  --panel-edge: rgba(242, 206, 138, 0.22);
+  --fg: #f0e6d0;          /* cream text */
+  --muted: #b7a888;       /* muted cream */
+  --accent: #f2ce8a;      /* golden */
+  --accent-dim: #8a6f3a;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  font-family: "Share Tech Mono", "JetBrains Mono", ui-monospace, monospace;
+  color: var(--fg);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.app { position: relative; display: flex; flex-direction: column; height: 100%; }
+
+/* ---------- background layer ---------- */
+.bg { position: fixed; inset: 0; z-index: 0; }
+.bg-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.bg-tint {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(130% 130% at 50% 40%, rgba(5, 6, 10, 0.35), rgba(5, 6, 10, 0.7));
+}
+
+/* ---------- top bar ---------- */
+.topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--panel-edge);
+  background: rgba(7, 6, 10, 0.62);
+}
+.brand { font-family: 'Orbitron', sans-serif; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+.brand-dim { color: var(--muted); font-weight: 500; }
+.logo { color: var(--accent); margin-right: 6px; }
+.spacer { flex: 1; }
+
+.controls { display: flex; gap: 6px; }
+.ctl {
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--muted);
+  border: 1px solid var(--panel-edge);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ctl:hover { color: var(--fg); border-color: var(--accent-dim); }
+.ctl.on { color: #08111d; background: var(--accent); font-weight: 700; border-color: var(--accent); }
+.ctl:disabled { opacity: 0.4; cursor: default; }
+.ctl-bg { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- workspace ---------- */
+.workspace {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  padding: 12px;
+  min-height: 0;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* ---------- tabs ---------- */
+.tabbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.tab.active { color: #08111d; background: var(--accent); font-weight: 700; }
+.tab-close { opacity: 0.6; padding: 0 2px; border-radius: 4px; }
+.tab-close:hover { opacity: 1; background: rgba(0, 0, 0, 0.2); }
+.tab-add {
+  width: 26px; height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-edge);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--accent);
+  font-size: 16px; line-height: 1;
+  cursor: pointer;
+}
+.tab-add:hover { background: rgba(242, 206, 138, 0.12); }
+.tabbar-spacer { flex: 1; }
+.tab-add.split { color: var(--muted); font-size: 13px; }
+.tab-add.split:hover { color: var(--accent); }
+
+/* ---------- dropdown (new-tab menu) ---------- */
+.dropdown { position: relative; }
+.dropdown-backdrop { position: fixed; inset: 0; z-index: 10; }
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 11;
+  min-width: 170px;
+  margin: 0; padding: 4px;
+  list-style: none;
+  background: rgba(13, 12, 18, 0.98);
+  border: 1px solid var(--panel-edge);
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+.dropdown-menu.left { left: 0; }
+.dropdown-menu li { padding: 7px 10px; border-radius: 7px; cursor: pointer; color: var(--fg); font-size: 13px; }
+.dropdown-menu li:hover { background: rgba(242, 206, 138, 0.12); }
+
+/* ---------- terminal ---------- */
+.term-stack { position: relative; flex: 1; min-height: 0; }
+/* Inactive tabs are hidden but kept laid-out (NOT display:none) so their xterm
+   renderer keeps valid dimensions — display:none collapses size to 0, which makes
+   xterm throw "Cannot read properties of undefined (reading 'dimensions')" when
+   a hidden terminal renders incoming PTY output. */
+.term-slot { position: absolute; inset: 0; visibility: hidden; opacity: 0; pointer-events: none; }
+.term-slot.active { visibility: visible; opacity: 1; pointer-events: auto; }
+
+/* split panes within a tab */
+.panes { display: flex; width: 100%; height: 100%; gap: 6px; padding: 4px; }
+.panes.row { flex-direction: row; }
+.panes.col { flex-direction: column; }
+.pane-cell {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.pane-cell.focused { border-color: var(--panel-edge); box-shadow: inset 0 0 0 1px rgba(242, 206, 138, 0.18); }
+.pane-close {
+  position: absolute;
+  top: 4px; right: 6px;
+  z-index: 4;
+  width: 20px; height: 20px;
+  line-height: 1;
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--muted);
+  border: 1px solid var(--panel-edge);
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.pane-cell:hover .pane-close { opacity: 1; }
+.pane-close:hover { color: var(--fg); }
+
+.terminal-host { position: relative; height: 100%; padding: 8px 10px; }
+.xterm, .xterm-viewport { background: transparent !important; }
+.xterm-viewport::-webkit-scrollbar { width: 8px; }
+.xterm-viewport::-webkit-scrollbar-thumb { background: var(--accent-dim); border-radius: 8px; }
+
+/* cursor-trail canvas sits above the text, ignores input */
+.cursor-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* ---------- CRT / scanline overlay ---------- */
+.crt-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.16) 3px,
+      rgba(0, 0, 0, 0) 4px
+    ),
+    radial-gradient(125% 125% at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.5) 100%);
+  animation: crt-flicker 5s infinite ease-in-out;
+}
+.crt-overlay::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 16%;
+  background: linear-gradient(
+    rgba(242, 206, 138, 0),
+    rgba(242, 206, 138, 0.06),
+    rgba(242, 206, 138, 0)
+  );
+  animation: crt-scan 7s linear infinite;
+}
+@keyframes crt-flicker { 0%, 100% { opacity: 1; } 50% { opacity: 0.93; } }
+@keyframes crt-scan { 0% { transform: translateY(-20%); } 100% { transform: translateY(120%); } }
+
+/* ---------- error boundary ---------- */
+.error-boundary {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 40px;
+  background: #05060a;
+  color: var(--fg);
+  overflow: auto;
+}
+.error-boundary h2 { color: #ff8a8a; margin: 0; }
+.error-boundary pre {
+  white-space: pre-wrap;
+  font-size: 12px;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--panel-edge);
+  border-radius: 10px;
+  padding: 14px;
+}
+.error-boundary button {
+  align-self: flex-start;
+  padding: 8px 18px;
+  background: var(--accent);
+  color: #08111d;
+  font-weight: 700;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
