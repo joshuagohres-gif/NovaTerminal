@@ -8,7 +8,7 @@ export default function BootSequence({ onDone }) {
 
   useEffect(() => {
     const finish = () => { if (!doneRef.current) { doneRef.current = true; onDone() } }
-    const t = setTimeout(finish, 1700)
+    const t = setTimeout(finish, 5000)
     window.addEventListener('keydown', finish)
     window.addEventListener('mousedown', finish)
     return () => {
@@ -24,10 +24,11 @@ export default function BootSequence({ onDone }) {
         <div className="boot-logo">✦</div>
         <div className="boot-brand">NOVA<span>TERMINAL</span></div>
         <ul className="boot-log">
-          <li style={{ animationDelay: '0.15s' }}>initializing subsystems… <b>ok</b></li>
-          <li style={{ animationDelay: '0.45s' }}>mounting cosmic backgrounds… <b>ok</b></li>
-          <li style={{ animationDelay: '0.75s' }}>calibrating warp core… <b>ok</b></li>
-          <li style={{ animationDelay: '1.05s' }}>spawning shell… <b>ok</b></li>
+          <li style={{ animationDelay: '0.3s' }}>initializing subsystems… <b>ok</b></li>
+          <li style={{ animationDelay: '1.0s' }}>mounting cosmic backgrounds… <b>ok</b></li>
+          <li style={{ animationDelay: '1.7s' }}>calibrating warp core… <b>ok</b></li>
+          <li style={{ animationDelay: '2.4s' }}>linking subspace relay… <b>ok</b></li>
+          <li style={{ animationDelay: '3.1s' }}>spawning shell… <b>ok</b></li>
         </ul>
         <div className="boot-bar"><span /></div>
         <div className="boot-online">NOVA CORE ONLINE</div>

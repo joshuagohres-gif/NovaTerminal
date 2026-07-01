@@ -88,7 +88,10 @@ export default function SettingsPanel({ open, onClose, prefs }) {
             <Toggle label="Cursor trail" on={prefs.cursorFx} onChange={prefs.setCursorFx} />
             <Toggle label="Power mode" hint="subtle keystroke sparks" on={prefs.powerMode} onChange={prefs.setPowerMode} />
             <Toggle label="Boot animation" on={prefs.bootAnim} onChange={prefs.setBootAnim} />
+            <Toggle label="Reduce motion" hint="soften boot / CRT / particles / transitions" on={prefs.reduceMotion} onChange={prefs.setReduceMotion} />
             <Toggle label="Auto-cycle backgrounds" on={prefs.autoBg} onChange={prefs.setAutoBg} />
+            <Toggle label="Shell integration" hint="cwd / exit-code / timing markers · applies to new tabs" on={prefs.shellIntegration} onChange={prefs.setShellIntegration} />
+            <Toggle label="Finished-command alerts" hint="notify + chime when a long command ends unfocused" on={prefs.notifyDone} onChange={prefs.setNotifyDone} />
           </section>
 
           <section className="set-section">

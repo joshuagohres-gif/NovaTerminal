@@ -1,11 +1,13 @@
-import { app, BrowserWindow, ipcMain, Menu, session, shell as electronShell } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, session, shell as electronShell, clipboard } from 'electron'
 import { join } from 'path'
-import { homedir } from 'os'
-import { appendFileSync } from 'fs'
+import { homedir, tmpdir } from 'os'
+import { appendFileSync, writeFileSync, readFileSync, mkdtempSync, rmSync, existsSync, statSync } from 'fs'
+import { execFile } from 'child_process'
 import pty from 'node-pty'
 import electronUpdater from 'electron-updater'
 import { buildSpawn, listProfiles } from './lib/spawn.js'
 import { loadSettings, saveSettings } from './lib/settings.js'
+import { buildIntegration } from './lib/shellIntegration.js'
 
 const { autoUpdater } = electronUpdater
 
@@ -46,15 +48,25 @@ if (process.platform === 'linux' && !process.env.NOVA_FORCE_GPU) {
 const isDev = !!process.env.ELECTRON_RENDERER_URL
 const MAX_PTYS = 24
 const isStr = (v) => typeof v === 'string' && v.length > 0 && v.length < 256
+const isDir = (v) => { try { return isStr(v) && existsSync(v) && statSync(v).isDirectory() } catch { return false } }
 
 let win = null
 const ptys = new Map() // tab id -> pty process
+const ptyTmp = new Map() // pty id -> temp shell-integration dir to clean up
+
+function cleanupPtyTmp(id) {
+  const dir = ptyTmp.get(id)
+  if (!dir) return
+  ptyTmp.delete(id)
+  try { rmSync(dir, { recursive: true, force: true }) } catch { /* best effort */ }
+}
 
 function killAllPtys() {
   for (const p of ptys.values()) {
     try { p.kill() } catch { /* already gone */ }
   }
   ptys.clear()
+  for (const id of [...ptyTmp.keys()]) cleanupPtyTmp(id)
 }
 
 function createWindow() {
@@ -104,20 +116,42 @@ function createWindow() {
 
 // --- Terminals: one PTY per tab, piped to xterm.js in the renderer ---
 function spawnPty(id, opts) {
-  const { file, args, env } = buildSpawn(opts, {
+  let { file, args, env } = buildSpawn(opts, {
     shell: process.env.SHELL || 'bash',
     baseEnv: process.env
   })
+
+  // Session-only shell integration (OSC 133/7). Applied to plain shell tabs only
+  // (claude tabs run `claude` first). Writes a temp init file that sources the
+  // user's real rc — never edits their config. Falls back to a plain spawn if
+  // the shell is unsupported or anything goes wrong.
+  let tmpDir = null
+  if ((!opts || opts.kind !== 'claude') && loadSettings(settingsDir()).shellIntegration) {
+    try {
+      const dir = mkdtempSync(join(tmpdir(), 'nova-shell-'))
+      const plan = buildIntegration(file, dir, process.env)
+      if (plan) {
+        for (const f of plan.files) writeFileSync(f.path, f.content, { mode: 0o600 })
+        file = plan.file; args = plan.args; env = { ...env, ...plan.env }
+        tmpDir = dir
+      } else {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    } catch (e) { logEvent('shell integration setup failed: ' + e) }
+  }
+
   const proc = pty.spawn(file, args, {
     name: 'xterm-256color',
     cols: 80,
     rows: 24,
-    cwd: homedir(),
+    cwd: isDir(opts?.cwd) ? opts.cwd : homedir(), // cwd-aware new tabs/splits
     env
   })
+  if (tmpDir) ptyTmp.set(id, tmpDir)
   proc.onData((data) => win?.webContents.send('pty:data', { id, data }))
   proc.onExit(() => {
     ptys.delete(id)
+    cleanupPtyTmp(id)
     win?.webContents.send('pty:exit', { id })
   })
   ptys.set(id, proc)
@@ -157,6 +191,39 @@ ipcMain.handle('profiles:list', () => listProfiles())
 const settingsDir = () => app.getPath('userData')
 ipcMain.handle('settings:get', () => loadSettings(settingsDir()))
 ipcMain.handle('settings:set', (_e, patch) => saveSettings(settingsDir(), patch))
+
+// --- Git info for the status bar (execFile: no shell, dir validated) ---
+ipcMain.handle('git:info', (_e, dir) => {
+  if (!isDir(dir)) return null
+  return new Promise((resolve) => {
+    execFile('git', ['-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD'], { timeout: 2000 }, (err, stdout) => {
+      if (err) return resolve(null)
+      const branch = String(stdout).trim()
+      execFile('git', ['-C', dir, 'status', '--porcelain'], { timeout: 2000 }, (e2, out2) => {
+        resolve({ branch, dirty: !e2 && String(out2).trim().length > 0 })
+      })
+    })
+  })
+})
+
+// --- Clipboard bridge (copy-on-select / right-click paste) ---
+ipcMain.handle('clipboard:write', (_e, text) => { if (typeof text === 'string') clipboard.writeText(text) })
+ipcMain.handle('clipboard:read', () => clipboard.readText())
+
+// --- Session snapshot (tabs/splits/layout restore) ---
+const sessionPath = () => join(app.getPath('userData'), 'session.json')
+ipcMain.handle('session:get', () => {
+  try { return JSON.parse(readFileSync(sessionPath(), 'utf8')) } catch { return null }
+})
+ipcMain.handle('session:set', (_e, data) => {
+  try {
+    if (!data || typeof data !== 'object') return false
+    const s = JSON.stringify(data)
+    if (s.length > 512 * 1024) return false // sanity cap
+    writeFileSync(sessionPath(), s)
+    return true
+  } catch { return false }
+})
 
 // --- App / update info for the About + update UI ---
 ipcMain.handle('app:version', () => app.getVersion())

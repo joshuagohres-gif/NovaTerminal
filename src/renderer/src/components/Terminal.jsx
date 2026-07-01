@@ -2,21 +2,27 @@ import { useEffect, useRef } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
+import { SearchAddon } from '@xterm/addon-search'
+import { searchAddons } from '../lib/termRegistry'
 import '@xterm/xterm/css/xterm.css'
 
 const DEFAULT_ACCENT = [242, 206, 138]
 
-export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize }) {
+export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, onCwd, onCmdStart, onCmdEnd, onPrompt }) {
   const hostRef = useRef(null)
   const canvasRef = useRef(null)
   const termRef = useRef(null)
   const fitFnRef = useRef(null)
   const stepRef = useRef(null)
   const emitRef = useRef(null)
+  const cbRef = useRef({})
+  cbRef.current = { onCwd, onCmdStart, onCmdEnd, onPrompt }
   const fxRef = useRef(cursorFx)
   fxRef.current = cursorFx
   const pmRef = useRef(powerMode)
   pmRef.current = powerMode
+  const rmRef = useRef(reduceMotion)
+  rmRef.current = reduceMotion
   const accentRef = useRef(accent || DEFAULT_ACCENT)
   accentRef.current = accent || DEFAULT_ACCENT
 
@@ -40,14 +46,71 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     term.loadAddon(fit)
     // Clickable URLs — opened externally by the main process's window-open handler.
     term.loadAddon(new WebLinksAddon())
+    const search = new SearchAddon()
+    term.loadAddon(search)
+    searchAddons.set(id, search)
     term.open(host)
     termRef.current = term
+
+    // Copy-on-select + right-click paste (via the main-process clipboard bridge).
+    const offSel = term.onSelectionChange(() => {
+      const sel = term.getSelection()
+      if (sel) window.nova.clipboard.write(sel)
+    })
+    const onContext = (e) => {
+      e.preventDefault()
+      window.nova.clipboard.read().then((text) => { if (text) term.paste(text) })
+    }
+    host.addEventListener('contextmenu', onContext)
 
     const offData = window.nova.pty.onData(({ id: pid, data }) => {
       if (pid === id) term.write(data)
     })
     const inputSub = term.onData((data) => window.nova.pty.input(id, data))
     window.nova.pty.create(id, opts)
+
+    // Shell-integration markers (OSC 133 semantic prompts + OSC 7 cwd). These
+    // are consumed for status/gutter/timing and NOT rendered to the screen.
+    // A colored bar in the left margin marks each prompt line, tinted by that
+    // command's exit code (green ok / red failed).
+    let pendingDeco = null
+    const makePromptDeco = () => {
+      const marker = term.registerMarker(0)
+      if (!marker) return null
+      const deco = term.registerDecoration({ marker, x: 0, width: 1 })
+      if (!deco) return null
+      deco._color = 'rgba(255,255,255,0.22)'
+      deco.onRender((el) => {
+        deco._el = el
+        el.style.borderLeft = '2px solid ' + deco._color
+        el.style.height = '100%'
+        el.style.marginLeft = '-7px'
+      })
+      return deco
+    }
+    const oscInt = term.parser.registerOscHandler(133, (data) => {
+      const t = data[0]
+      if (t === 'C') cbRef.current.onCmdStart?.(id)
+      else if (t === 'D') {
+        const ec = parseInt(data.split(';')[1] ?? '', 10)
+        cbRef.current.onCmdEnd?.(id, ec)
+        if (pendingDeco) {
+          const color = ec === 0 ? '#57ff8f' : '#ff6b6b'
+          pendingDeco._color = color
+          if (pendingDeco._el) pendingDeco._el.style.borderLeftColor = color
+          pendingDeco = null
+        }
+      } else if (t === 'A') {
+        cbRef.current.onPrompt?.(id)
+        pendingDeco = makePromptDeco()
+      }
+      return true
+    })
+    const oscCwd = term.parser.registerOscHandler(7, (data) => {
+      const m = /^file:\/\/[^/]*(\/.*)$/.exec(data || '')
+      if (m) { try { cbRef.current.onCwd?.(id, decodeURIComponent(m[1])) } catch { /* bad path */ } }
+      return true
+    })
 
     // ----- cursor trail overlay (canvas 2D, no WebGL) -----
     const ctx = canvas.getContext('2d')
@@ -98,6 +161,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     // Intentionally small, low-opacity, with a gentle upward drift — no shake,
     // no burst; just a soft ember. Independent of the cursor-trail toggle.
     const emitSparks = () => {
+      if (rmRef.current) return
       for (let i = 0; i < 3; i++) {
         const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.2
         const spd = 0.4 + Math.random() * 0.9
@@ -123,6 +187,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       dy += (ty - dy) * k
 
       ctx.clearRect(0, 0, canvas.width, canvas.height)
+      if (rmRef.current) { if (particles.length) particles = []; if (sparks.length) sparks = []; return }
       if (fxRef.current) {
         const A = accentRef.current
         for (const p of particles) {
@@ -167,6 +232,11 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       offData()
       inputSub.dispose()
       offInput.dispose()
+      oscInt.dispose()
+      oscCwd.dispose()
+      offSel.dispose()
+      host.removeEventListener('contextmenu', onContext)
+      searchAddons.delete(id)
       offCursor.dispose()
       offRender.dispose()
       ro.disconnect()

@@ -100,18 +100,35 @@ npm run test:e2e   # builds, then Playwright drives the real Electron app
 
 ## Keyboard shortcuts
 - **Ctrl + Shift + P** — command palette (fuzzy-run any action: new tab, split,
-  toggle effects, switch background/theme, open settings)
+  toggle effects, switch background/theme, search, open settings)
+- **Ctrl + Shift + F** — search the scrollback (Enter / Shift+Enter = next / prev)
 - **Ctrl + `+` / `−` / `0`** — font size up / down / reset
-- **Esc** — close the settings panel / command palette
+- **Esc** — close the settings panel / palette / search
+- **Double-click a tab** to rename it; **drag** tabs to reorder; **drag a split
+  divider** to resize panes.
+
+## Daily-driver features
+- **Session restore** — your tabs, splits, and each pane's working directory come
+  back on next launch.
+- **Shell integration** (bash/zsh, session-only — never edits your rc) powers a
+  **status bar** (cwd · git branch/dirty · clock · theme · last exit code + time),
+  an **exit-code gutter** (green/red bar per prompt), **cwd-aware new tabs/splits**,
+  a **reactive background** that dims while a command runs, and **finished-command
+  alerts** (notification + soft chime when a long command ends while unfocused).
+- **Copy-on-select + right-click paste**, clickable URLs.
 
 ## Settings (⚙ in the top bar)
 All preferences persist across launches (`settings.json` in the OS userData dir):
 - **Theme** — Golden Nova, Matrix Green, Synthwave, Ice Blue (recolors the whole
   UI, terminal, and particle effects)
 - **Display** — background opacity, font size
-- **Effects** — CRT, cursor trail, power mode, boot animation, auto-cycle
+- **Effects** — CRT, cursor trail, power mode, boot animation, reduce motion,
+  auto-cycle, shell integration, finished-command alerts
 - **Audio** — ambient hum + a sci-fi music playlist (both off by default), volume
 - **About** — version + a "Check for updates" button
+
+Respects `prefers-reduced-motion` (OS-level) automatically; "Reduce motion" also
+forces it on.
 
 ## Auto-update
 Packaged builds auto-update from GitHub Releases (electron-updater): new versions
@@ -132,6 +149,10 @@ update" toast. Works on **Windows (NSIS)** and **Linux (AppImage)**; unsigned
 - [x] Clickable URLs + font zoom + background opacity
 - [x] Ambient hum + sci-fi music playlist
 - [x] Packaging (Win/Mac/Linux) + auto-update
+- [x] Session restore (tabs/splits/cwd) + scrollback search + copy-on-select
+- [x] Tab rename/reorder + split drag-to-resize + cwd-aware new tabs
+- [x] Shell integration (status bar, exit gutter, reactive dim, finished alerts)
+- [x] Reduced-motion support + first-run welcome
 - [ ] WebGL post-FX (bloom, chromatic aberration) via vfx-js
-- [ ] Frameless custom titlebar
-- [ ] Session restore (reopen last tabs/splits)
+- [ ] Frameless custom titlebar + quake/drop-down mode
+- [ ] Smart shell profiles (auto-detect PowerShell/WSL/zsh)

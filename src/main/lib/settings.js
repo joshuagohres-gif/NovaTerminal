@@ -18,7 +18,11 @@ export const DEFAULTS = {
   audio: false, // ambient hum on/off
   music: false, // sci-fi music playlist on/off
   musicTrack: 0,
-  audioVolume: 0.5
+  audioVolume: 0.5,
+  shellIntegration: true, // OSC 133/7 markers injected into spawned shells
+  notifyDone: true, // desktop notification + chime when a long command finishes unfocused
+  reduceMotion: false, // soften boot/CRT/particles/transitions
+  seenWelcome: false // first-run welcome shown?
 }
 
 // Clamp ranges for numeric settings (min, max).

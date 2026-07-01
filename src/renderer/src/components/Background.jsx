@@ -28,9 +28,13 @@ function toList(mods, kind) {
 export const IMAGE_BACKGROUNDS = toList(imageMods, 'image')
 export const VIDEO_BACKGROUNDS = toList(videoMods, 'video')
 
-export default function Background({ src, opacity = 1 }) {
+export default function Background({ src, opacity = 1, dim = false }) {
   const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(src || '')
-  const style = { opacity }
+  // While a command runs, gently dim + desaturate so foreground output pops.
+  const style = {
+    opacity: dim ? Math.max(0.1, opacity * 0.55) : opacity,
+    filter: dim ? 'brightness(0.6) saturate(0.7)' : 'none'
+  }
   return (
     <div className="bg">
       {src &&

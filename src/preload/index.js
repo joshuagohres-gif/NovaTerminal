@@ -19,6 +19,15 @@ contextBridge.exposeInMainWorld('nova', {
     }
   },
   profiles: () => ipcRenderer.invoke('profiles:list'),
+  clipboard: {
+    write: (text) => ipcRenderer.invoke('clipboard:write', text),
+    read: () => ipcRenderer.invoke('clipboard:read')
+  },
+  git: { info: (dir) => ipcRenderer.invoke('git:info', dir) },
+  session: {
+    get: () => ipcRenderer.invoke('session:get'),
+    set: (data) => ipcRenderer.invoke('session:set', data)
+  },
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     set: (patch) => ipcRenderer.invoke('settings:set', patch)
