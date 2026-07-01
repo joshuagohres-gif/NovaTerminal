@@ -22,8 +22,14 @@ SOFTWARE.
 
 ---
 
-NOTE ON BUNDLED MEDIA: The space imagery and video clips in
+NOTE ON BUNDLED MEDIA: The space imagery, video clips, and audio in
 src/renderer/src/assets/ are NOT covered by the MIT license above. They are
 NASA/ESA public-domain or Creative Commons works, each free to reuse under its
-own terms. See src/renderer/src/assets/videos/CREDITS.txt (and the per-set
-CREDITS.txt files) for the source, author, and license of each asset.
+own terms:
+  - Imagery/video: NASA/ESA public domain + free-use Wikimedia Commons.
+  - Ambient hum (assets/audio/hum): NASA Voyager "Symphonies of the Planets",
+    Public Domain.
+  - Music (assets/audio/music): Kevin MacLeod (incompetech.com), licensed
+    CC BY 4.0 — attribution required (provided in-app and in CREDITS.txt).
+See the per-directory CREDITS.txt files for the source, author, and license of
+each asset.

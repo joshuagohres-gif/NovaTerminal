@@ -1,0 +1,16 @@
+NovaTerminal — Ambient Audio Credits
+=====================================
+
+File:        voyager-space-drone.mp3
+Title:       Symphonies of the Planets 2 (NASA Voyager Recordings)
+Author/Src:  NASA / Voyager mission recordings (Public Domain)
+Source URL:  https://archive.org/details/SymphoniesOfThePlanets2
+             (original file: 1-SymphoniesOfThePlanets-Nasa-VoyagerRecordings.ogg)
+License:     Public Domain Mark 1.0
+License URL: http://creativecommons.org/publicdomain/mark/1.0/
+
+Notes:       A continuous 75-second mid-section (starting at 08:00 into the
+             ~31-minute source) was extracted and encoded to 128 kbps MP3.
+             Short 0.6s fades were applied at both edges for smooth looping.
+             No attribution is legally required for Public Domain material,
+             but NASA/Voyager is credited here as the source.

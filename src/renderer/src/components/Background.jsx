@@ -28,8 +28,9 @@ function toList(mods, kind) {
 export const IMAGE_BACKGROUNDS = toList(imageMods, 'image')
 export const VIDEO_BACKGROUNDS = toList(videoMods, 'video')
 
-export default function Background({ src }) {
+export default function Background({ src, opacity = 1 }) {
   const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(src || '')
+  const style = { opacity }
   return (
     <div className="bg">
       {src &&
@@ -37,6 +38,7 @@ export default function Background({ src }) {
           <video
             key={src}
             className="bg-media"
+            style={style}
             src={src}
             autoPlay
             loop
@@ -48,6 +50,7 @@ export default function Background({ src }) {
         ) : (
           <img
             className="bg-media"
+            style={style}
             src={src}
             alt=""
             draggable={false}

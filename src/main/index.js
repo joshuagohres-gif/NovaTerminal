@@ -3,7 +3,11 @@ import { join } from 'path'
 import { homedir } from 'os'
 import { appendFileSync } from 'fs'
 import pty from 'node-pty'
+import electronUpdater from 'electron-updater'
 import { buildSpawn, listProfiles } from './lib/spawn.js'
+import { loadSettings, saveSettings } from './lib/settings.js'
+
+const { autoUpdater } = electronUpdater
 
 // TEMP diagnostics: record app/window lifecycle so we can see exactly what fires
 // when the app "shuts down" on a drag near the top.
@@ -149,6 +153,42 @@ ipcMain.on('pty:kill', (_e, id) => {
 
 ipcMain.handle('profiles:list', () => listProfiles())
 
+// --- Persisted preferences (settings.json in the OS userData dir) ---
+const settingsDir = () => app.getPath('userData')
+ipcMain.handle('settings:get', () => loadSettings(settingsDir()))
+ipcMain.handle('settings:set', (_e, patch) => saveSettings(settingsDir(), patch))
+
+// --- App / update info for the About + update UI ---
+ipcMain.handle('app:version', () => app.getVersion())
+ipcMain.handle('update:check', () => {
+  if (!app.isPackaged) return { ok: false, reason: 'dev' }
+  return autoUpdater.checkForUpdates().then(
+    (r) => ({ ok: true, version: r?.updateInfo?.version || null }),
+    (e) => ({ ok: false, reason: String(e?.message || e) })
+  )
+})
+ipcMain.handle('update:install', () => {
+  try { autoUpdater.quitAndInstall() } catch (e) { logEvent('quitAndInstall failed: ' + e) }
+})
+
+// Auto-update from GitHub Releases (packaged app only). Downloads new versions
+// in the background and installs them on quit; friends just get updates.
+// NOTE: works on Windows (NSIS) + Linux (AppImage). macOS auto-update requires a
+// signed app, so unsigned mac builds won't self-update (re-download from Releases).
+function initAutoUpdate() {
+  if (!app.isPackaged) return
+  autoUpdater.autoDownload = true
+  autoUpdater.autoInstallOnAppQuit = true
+  autoUpdater.on('error', (e) => logEvent('updater error: ' + (e?.message || e)))
+  autoUpdater.on('update-available', (i) => logEvent('update-available ' + (i?.version || '')))
+  autoUpdater.on('update-downloaded', (i) => {
+    logEvent('update-downloaded ' + (i?.version || ''))
+    win?.webContents.send('nova:update-ready', i?.version || '')
+  })
+  autoUpdater.checkForUpdatesAndNotify().catch((e) => logEvent('updater check failed: ' + e))
+  setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 6 * 60 * 60 * 1000)
+}
+
 app.whenReady().then(() => {
   // Content-Security-Policy. Dev needs the Vite client (inline/eval + ws); prod
   // is strict. Either way the app only loads its own origin + local media.
@@ -165,6 +205,7 @@ app.whenReady().then(() => {
   // process on some Linux GPUs, so remove it.
   Menu.setApplicationMenu(null)
   createWindow()
+  initAutoUpdate()
 })
 app.on('activate', () => {
   if (BrowserWindow.getAllWindows().length === 0) createWindow()

@@ -98,14 +98,40 @@ npm run test:e2e   # builds, then Playwright drives the real Electron app
   toggles, background cycling, and terminal input. No browser download needed.
   Requires a display (won't run headless without Xvfb).
 
+## Keyboard shortcuts
+- **Ctrl + Shift + P** — command palette (fuzzy-run any action: new tab, split,
+  toggle effects, switch background/theme, open settings)
+- **Ctrl + `+` / `−` / `0`** — font size up / down / reset
+- **Esc** — close the settings panel / command palette
+
+## Settings (⚙ in the top bar)
+All preferences persist across launches (`settings.json` in the OS userData dir):
+- **Theme** — Golden Nova, Matrix Green, Synthwave, Ice Blue (recolors the whole
+  UI, terminal, and particle effects)
+- **Display** — background opacity, font size
+- **Effects** — CRT, cursor trail, power mode, boot animation, auto-cycle
+- **Audio** — ambient hum + a sci-fi music playlist (both off by default), volume
+- **About** — version + a "Check for updates" button
+
+## Auto-update
+Packaged builds auto-update from GitHub Releases (electron-updater): new versions
+download in the background and install on quit, with an in-app "restart to
+update" toast. Works on **Windows (NSIS)** and **Linux (AppImage)**; unsigned
+**macOS** builds can't self-update (re-download the `.dmg` from Releases).
+
 ## Roadmap
 - [x] Terminal tabs (shell + per-account Claude)
 - [x] Image / GIF / video backgrounds + slideshow (full FXTerm library + space videos)
-- [x] Cursor-trail effect
-- [x] CRT / scanline overlay
-- [x] Golden/cream theme + cyberpunk fonts (Orbitron / Share Tech Mono)
+- [x] Cursor-trail effect + CRT / scanline overlay
+- [x] Theme switcher (4 presets) + cyberpunk fonts (Orbitron / Share Tech Mono)
 - [x] Split panes (per-tab, left/right + top/bottom)
-- [ ] Power-mode typing particles (hyperpower / activate-power-mode style)
+- [x] Power-mode typing particles (subtle keystroke sparks)
+- [x] Cosmic boot sequence
+- [x] Settings panel with persisted prefs
+- [x] Command palette (Ctrl+Shift+P)
+- [x] Clickable URLs + font zoom + background opacity
+- [x] Ambient hum + sci-fi music playlist
+- [x] Packaging (Win/Mac/Linux) + auto-update
 - [ ] WebGL post-FX (bloom, chromatic aberration) via vfx-js
-- [ ] Settings panel (persist effect/background/theme prefs)
-- [ ] Frameless custom titlebar, packaging/auto-update
+- [ ] Frameless custom titlebar
+- [ ] Session restore (reopen last tabs/splits)

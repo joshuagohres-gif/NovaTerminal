@@ -18,5 +18,19 @@ contextBridge.exposeInMainWorld('nova', {
       return () => ipcRenderer.off('pty:exit', listener)
     }
   },
-  profiles: () => ipcRenderer.invoke('profiles:list')
+  profiles: () => ipcRenderer.invoke('profiles:list'),
+  settings: {
+    get: () => ipcRenderer.invoke('settings:get'),
+    set: (patch) => ipcRenderer.invoke('settings:set', patch)
+  },
+  version: () => ipcRenderer.invoke('app:version'),
+  update: {
+    check: () => ipcRenderer.invoke('update:check'),
+    install: () => ipcRenderer.invoke('update:install'),
+    onReady: (cb) => {
+      const listener = (_e, version) => cb(version)
+      ipcRenderer.on('nova:update-ready', listener)
+      return () => ipcRenderer.off('nova:update-ready', listener)
+    }
+  }
 })

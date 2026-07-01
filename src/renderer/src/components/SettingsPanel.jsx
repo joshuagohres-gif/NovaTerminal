@@ -1,0 +1,127 @@
+import { useEffect, useState } from 'react'
+import { THEMES } from '../lib/themes'
+import { MUSIC_TRACKS } from './AudioLayer'
+
+function Toggle({ label, hint, on, onChange }) {
+  return (
+    <div className="set-row">
+      <div className="set-label">{label}{hint && <span className="set-hint">{hint}</span>}</div>
+      <button className={'switch' + (on ? ' on' : '')} onClick={() => onChange(!on)} aria-pressed={on}>
+        <span className="switch-knob" />
+      </button>
+    </div>
+  )
+}
+
+export default function SettingsPanel({ open, onClose, prefs }) {
+  const [version, setVersion] = useState('')
+  const [updateMsg, setUpdateMsg] = useState('')
+
+  useEffect(() => {
+    if (open && !version) window.nova.version().then(setVersion)
+  }, [open, version])
+
+  // Close on Escape while open.
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!open) return null
+
+  const checkUpdates = async () => {
+    setUpdateMsg('Checking…')
+    const r = await window.nova.update.check()
+    if (r?.ok) setUpdateMsg(r.version ? `Update available: v${r.version} (downloading…)` : 'You’re up to date.')
+    else setUpdateMsg(r?.reason === 'dev' ? 'Updates only in the packaged app.' : 'Update check failed.')
+  }
+
+  return (
+    <>
+      <div className="modal-backdrop" onClick={onClose} />
+      <div className="modal settings" role="dialog" aria-label="Settings">
+        <header className="modal-head">
+          <span className="modal-title">Settings</span>
+          <button className="modal-x" onClick={onClose} title="Close (Esc)">×</button>
+        </header>
+
+        <div className="modal-body">
+          <section className="set-section">
+            <h4>Theme</h4>
+            <div className="swatches">
+              {THEMES.map((t) => (
+                <button
+                  key={t.id}
+                  className={'swatch' + (prefs.theme === t.id ? ' active' : '')}
+                  onClick={() => prefs.setTheme(t.id)}
+                  title={t.label}
+                >
+                  <span className="swatch-dot" style={{ background: t.swatch }} />
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="set-section">
+            <h4>Display</h4>
+            <div className="set-row">
+              <div className="set-label">Background opacity</div>
+              <input type="range" min="0.15" max="1" step="0.05"
+                value={prefs.bgOpacity} onChange={(e) => prefs.setBgOpacity(Number(e.target.value))} />
+            </div>
+            <div className="set-row">
+              <div className="set-label">Font size <span className="set-hint">Ctrl +/−/0</span></div>
+              <div className="stepper">
+                <button onClick={() => prefs.setFontSize(Math.max(8, prefs.fontSize - 1))}>−</button>
+                <span>{prefs.fontSize}px</span>
+                <button onClick={() => prefs.setFontSize(Math.min(40, prefs.fontSize + 1))}>+</button>
+              </div>
+            </div>
+          </section>
+
+          <section className="set-section">
+            <h4>Effects</h4>
+            <Toggle label="CRT / scanlines" on={prefs.crt} onChange={prefs.setCrt} />
+            <Toggle label="Cursor trail" on={prefs.cursorFx} onChange={prefs.setCursorFx} />
+            <Toggle label="Power mode" hint="subtle keystroke sparks" on={prefs.powerMode} onChange={prefs.setPowerMode} />
+            <Toggle label="Boot animation" on={prefs.bootAnim} onChange={prefs.setBootAnim} />
+            <Toggle label="Auto-cycle backgrounds" on={prefs.autoBg} onChange={prefs.setAutoBg} />
+          </section>
+
+          <section className="set-section">
+            <h4>Audio</h4>
+            <Toggle label="Ambient hum" on={prefs.audio} onChange={prefs.setAudio} />
+            <Toggle label="Sci-fi music" hint={MUSIC_TRACKS.length ? `${MUSIC_TRACKS.length} tracks` : 'no tracks bundled'} on={prefs.music} onChange={prefs.setMusic} />
+            {MUSIC_TRACKS.length > 1 && (
+              <div className="set-row">
+                <div className="set-label">Track {(prefs.musicTrack % MUSIC_TRACKS.length) + 1} / {MUSIC_TRACKS.length}</div>
+                <button className="btn" onClick={() => prefs.setMusicTrack((t) => (t + 1) % MUSIC_TRACKS.length)}>Skip ⏭</button>
+              </div>
+            )}
+            <div className="set-row">
+              <div className="set-label">Volume</div>
+              <input type="range" min="0" max="1" step="0.05"
+                value={prefs.audioVolume} onChange={(e) => prefs.setAudioVolume(Number(e.target.value))} />
+            </div>
+          </section>
+
+          <section className="set-section about">
+            <h4>About</h4>
+            <div className="about-line">NovaTerminal {version && <b>v{version}</b>}</div>
+            <div className="about-sub">A cosmic Electron terminal. Bundled space imagery/video is NASA/ESA
+              public-domain &amp; free-use Wikimedia Commons. Ambient hum: NASA Voyager (public domain).
+              Music: Kevin MacLeod · incompetech.com — CC BY 4.0. Full per-file credits ship in the
+              app’s <code>assets/…/CREDITS.txt</code>.</div>
+            <div className="set-row">
+              <button className="btn" onClick={checkUpdates}>Check for updates</button>
+              {updateMsg && <span className="update-msg">{updateMsg}</span>}
+            </div>
+          </section>
+        </div>
+      </div>
+    </>
+  )
+}

@@ -1,0 +1,60 @@
+NovaTerminal — Background Music Credits
+========================================
+
+All tracks below are composed by Kevin MacLeod and published on incompetech.com
+under the Creative Commons Attribution 4.0 International license (CC BY 4.0).
+This license PERMITS commercial use and modification. Attribution is REQUIRED.
+
+License text: https://creativecommons.org/licenses/by/4.0/
+
+Standard required attribution:
+  "Music by Kevin MacLeod (incompetech.com). Licensed under Creative Commons:
+   By Attribution 4.0 License. https://creativecommons.org/licenses/by/4.0/"
+
+Note: Tracks were re-encoded to 128 kbps MP3, and longer tracks were trimmed to
+~3.5 minutes with a short fade-out (a modification permitted under CC BY 4.0).
+
+----------------------------------------------------------------------
+
+[01] 01-kmacleod-lightless-dawn.mp3
+     Title:       Lightless Dawn
+     Artist:      Kevin MacLeod
+     Source:      https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100754
+     Source site: https://incompetech.com/
+     License:     CC BY 4.0
+     License URL: https://creativecommons.org/licenses/by/4.0/
+
+[02] 02-kmacleod-interloper.mp3
+     Title:       Interloper
+     Artist:      Kevin MacLeod
+     Source:      https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100756
+     Source site: https://incompetech.com/
+     License:     CC BY 4.0
+     License URL: https://creativecommons.org/licenses/by/4.0/
+
+[03] 03-kmacleod-cephalopod.mp3
+     Title:       Cephalopod
+     Artist:      Kevin MacLeod
+     Source:      https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100728
+     Source site: https://incompetech.com/
+     License:     CC BY 4.0
+     License URL: https://creativecommons.org/licenses/by/4.0/
+
+[04] 04-kmacleod-long-note-two.mp3
+     Title:       Long Note Two
+     Artist:      Kevin MacLeod
+     Source:      https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500043
+     Source site: https://incompetech.com/
+     License:     CC BY 4.0
+     License URL: https://creativecommons.org/licenses/by/4.0/
+
+[05] 05-kmacleod-ghostpocalypse-crossing-the-threshold.mp3
+     Title:       Ghostpocalypse - 6 Crossing the Threshold
+     Artist:      Kevin MacLeod
+     Source:      https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100738
+     Source site: https://incompetech.com/
+     License:     CC BY 4.0
+     License URL: https://creativecommons.org/licenses/by/4.0/
+
+----------------------------------------------------------------------
+Compiled: 2026-07-01
