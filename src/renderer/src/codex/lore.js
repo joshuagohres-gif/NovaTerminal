@@ -202,3 +202,56 @@ export const NOTABLES = [
   'Harrison Bailey — 1000-year-old cyborg roboticist, founder of Nova Robotics.',
   'Elijah Bailey — Chief Inspector of the Republic (Secret Police).'
 ]
+
+// ---- Per-org feature data (edit freely) ----
+
+// CIVNET — Republic Institute of High Study course registry.
+export const COURSES = [
+  { code: 'MED-201', track: 'Medicine', note: 'Trauma & regenerative medicine for extra-solar colonies.' },
+  { code: 'LAW-110', track: 'Law & Philosophy', note: 'Republic Common law and the Orion Compact.' },
+  { code: 'ENG-330', track: 'Engineering', note: 'Habitat, mag-lev, and space-elevator systems.' },
+  { code: 'PHY-402', track: 'Physical Sciences', note: 'Gas-giant magnetospheres & ring dynamics (Atlas field study).' },
+  { code: 'WRP-501', track: 'Warp Technology', note: 'Restricted. Highly competitive for non-Spacers.' },
+  { code: 'CYB-450', track: 'Cybernetics', note: 'Restricted. Requires Secret Police / military clearance.' }
+]
+
+// BLACKFILE — Secret Police open case files.
+export const CASES = [
+  { id: 'BF-0417', title: 'Rogue android sightings — Robotics District', status: 'ACTIVE', detail: 'Multiple unregistered Nova-series units reported off-grid. Blade Runners assigned.' },
+  { id: 'BF-0392', title: 'Warp-unit smuggling ring', status: 'ACTIVE', detail: 'Guild hardware surfacing on DARKNET. Suspected Dark Stars fence.' },
+  { id: 'BF-0355', title: 'Calrissian envoy — surveillance', status: 'WATCH', detail: 'Diplomatic cover suspected. Standard shadow protocol.' },
+  { id: 'BF-0301', title: 'Cybernetics black clinic — Pleasure District', status: 'CLOSED', detail: 'Unlicensed full-body conversions. Clinic seized; operator exiled.' }
+]
+
+// WARPNET — reachable systems (distance in light-years from New Carthage).
+export const SYSTEMS = [
+  { name: 'Sol (Earth)', ly: 14.0 },
+  { name: 'YZ-Ceti Inner', ly: 0.4 },
+  { name: 'Eridani-43', ly: 22.5 },
+  { name: 'Calron (XB-195)', ly: 41.2 },
+  { name: 'Tau Ceti Relay', ly: 3.7 },
+  { name: 'Deep Reach Frontier', ly: 88.0 }
+]
+
+// DARKNET — black-market goods + job contracts.
+export const MARKET = [
+  { name: 'Forged transit credentials', price: 4200, note: 'Clean ID for one jump.' },
+  { name: 'Untraceable comm chip', price: 1800, note: 'Burner, 72h.' },
+  { name: 'Bootleg reflex booster', price: 6500, note: 'Off-books cyber. No warranty.' },
+  { name: 'Undercity map (full)', price: 3000, note: 'Every buried tunnel we know.' },
+  { name: 'Guild warp-cell (hot)', price: 22000, note: 'Do not ask where it came from.' }
+]
+export const JOBS = [
+  { title: 'Move a crate, no questions', pay: 5000, risk: 'LOW' },
+  { title: 'Lift a Nova prototype', pay: 30000, risk: 'HIGH' },
+  { title: 'Shadow a Fleet officer', pay: 12000, risk: 'MED' },
+  { title: 'Torch a black clinic', pay: 18000, risk: 'HIGH' }
+]
+
+// OPEN CHANNEL — public notices/job board.
+export const NOTICES = [
+  'Mag-lev Line 3 delayed — Spaceport ↔ Carthage Hills.',
+  'Permaculture District hiring hydro-techs. Apply at Gate 7.',
+  'Casino District: register winnings over ₡10k with the Financial District.',
+  'Curfew advisory near the Criminal Outskirts after 22:00.'
+]

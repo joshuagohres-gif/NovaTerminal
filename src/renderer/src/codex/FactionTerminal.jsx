@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { factionTerminal } from './lore'
+import OrgFeature from './features/OrgFeature'
 
-// An affiliation's org terminal — themed per faction, reached from the Codex once
-// a traveler has declared an allegiance. Brief "secure link" flash, then the
-// classified briefing + resources (and room for future systems).
-export default function FactionTerminal({ faction, onExit }) {
+// An affiliation's org terminal — themed per faction. Brief "secure link" flash,
+// then the classified briefing + resources + the org's interactive feature.
+export default function FactionTerminal({ faction, commandMode }) {
   const t = factionTerminal(faction.id)
   const [connected, setConnected] = useState(false)
 
@@ -29,9 +29,8 @@ export default function FactionTerminal({ faction, onExit }) {
       ) : (
         <>
           <header className="fterm-head">
-            <button className="fterm-back" onClick={onExit}>← ARIES</button>
             <span className="fterm-name">{t.codename}</span>
-            <span className="fterm-org">{faction.label}</span>
+            <span className="fterm-org">{faction.label}{commandMode ? ' · COMMAND' : ''}</span>
           </header>
           <div className="fterm-body">
             <div className="fterm-blurb">{t.blurb}</div>
@@ -39,8 +38,7 @@ export default function FactionTerminal({ faction, onExit }) {
             {t.lore.map((p, i) => <p key={i}>{p}</p>)}
             <h4>SPECIAL RESOURCES</h4>
             <ul className="fterm-res">{t.resources.map((r, i) => <li key={i}>{r}</li>)}</ul>
-            <h4>SYSTEMS</h4>
-            <div className="fterm-soon">▓ ADDITIONAL SYSTEMS COMING ONLINE ▓</div>
+            <OrgFeature factionId={faction.id} commandMode={commandMode} />
           </div>
         </>
       )}

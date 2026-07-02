@@ -241,6 +241,10 @@ ipcMain.handle('git:info', (_e, dir) => {
 // --- D&D "ARIES" Codex: open the hidden window + persist the traveler roster ---
 ipcMain.handle('codex:open', (_e, mode) => {
   if (mode === 'admin') return openGameWindow('codex-admin', 'ARIES SYSTEM — ADMIN')
+  if (typeof mode === 'string' && mode.startsWith('orgcmd:')) {
+    const code = mode.slice(7).replace(/[^a-z_]/g, '')
+    return openGameWindow('orgcmd-' + code, 'ARIES · COMMAND')
+  }
   if (typeof mode === 'string' && mode.startsWith('org:')) {
     const code = mode.slice(4).replace(/[^a-z_]/g, '')
     return openGameWindow('org-' + code, 'ARIES · ORG TERMINAL')

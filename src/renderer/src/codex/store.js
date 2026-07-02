@@ -37,3 +37,17 @@ export async function deleteEntry(id) {
   const { db, fs } = await ctxInit()
   await fs.deleteDoc(fs.doc(db, COLLECTION, id))
 }
+
+// Generic collection helpers (used by org-terminal features, e.g. fleet orders).
+export async function subscribeTo(coll, onList, onError) {
+  const { db, fs } = await ctxInit()
+  return fs.onSnapshot(fs.collection(db, coll), (snap) => onList(snap.docs.map((d) => d.data())), (err) => onError?.(err))
+}
+export async function saveDocIn(coll, docData) {
+  const { db, fs } = await ctxInit()
+  await fs.setDoc(fs.doc(db, coll, docData.id), docData)
+}
+export async function deleteDocIn(coll, id) {
+  const { db, fs } = await ctxInit()
+  await fs.deleteDoc(fs.doc(db, coll, id))
+}
