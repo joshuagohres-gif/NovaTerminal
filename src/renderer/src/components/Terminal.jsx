@@ -207,7 +207,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     // Private OSC emitted by the `aries system start` shell command → open the
     // hidden D&D Codex window.
     const oscCodex = term.parser.registerOscHandler(1338, (data) => {
-      try { window.nova.codex.open(data === 'admin' ? 'admin' : 'start') } catch { /* codex unavailable */ }
+      try { window.nova.codex.open(data || 'start') } catch { /* codex unavailable */ }
       return true
     })
 

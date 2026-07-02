@@ -8,6 +8,16 @@ export const USER_PINS = [
 ]
 export const ADMIN_PIN = '271828'
 
+// One shared PIN per organization terminal (give it to that org's members).
+export const ORG_PINS = {
+  citizen: '550118',       // CIVNET
+  marines: '447290',       // FLEETNET
+  secret_police: '668321', // BLACKFILE
+  spacers: '913044',       // WARPNET
+  criminal: '205976',      // DARKNET
+  unaffiliated: '380612'   // OPEN CHANNEL
+}
+
 export const isAdminPin = (p) => p === ADMIN_PIN
 export const isUserPin = (p) => USER_PINS.includes(p)
 export const isValidPin = (p) => isAdminPin(p) || isUserPin(p)

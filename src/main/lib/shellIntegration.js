@@ -51,6 +51,13 @@ export const BASH_RC = [
   '  elif [ "$1" = system ] && [ "$2" = admin ]; then printf "\\033]1338;admin\\007"; echo "ARIES SYSTEM :: administrator link…";',
   '  else echo "aries: unknown command (try: aries system start)"; fi',
   '}',
+  '# Organization terminals — each needs its org PIN to log in.',
+  'civnet() { if [ "$1" = connect ]; then printf "\\033]1338;org:citizen\\007"; echo "CIVNET :: linking…"; else echo "usage: civnet connect"; fi; }',
+  'fleetnet() { if [ "$1" = connect ]; then printf "\\033]1338;org:marines\\007"; echo "FLEETNET :: linking…"; else echo "usage: fleetnet connect"; fi; }',
+  'blackfile() { if [ "$1" = connect ]; then printf "\\033]1338;org:secret_police\\007"; echo "BLACKFILE :: linking…"; else echo "usage: blackfile connect"; fi; }',
+  'warpnet() { if [ "$1" = connect ]; then printf "\\033]1338;org:spacers\\007"; echo "WARPNET :: linking…"; else echo "usage: warpnet connect"; fi; }',
+  'darknet() { if [ "$1" = connect ]; then printf "\\033]1338;org:criminal\\007"; echo "DARKNET :: linking…"; else echo "usage: darknet connect"; fi; }',
+  'openchannel() { if [ "$1" = connect ]; then printf "\\033]1338;org:unaffiliated\\007"; echo "OPEN CHANNEL :: linking…"; else echo "usage: openchannel connect"; fi; }',
   ''
 ].join('\n')
 
@@ -70,6 +77,13 @@ export const ZSH_RC = [
   '  elif [ "$1" = system ] && [ "$2" = admin ]; then printf "\\033]1338;admin\\007"; echo "ARIES SYSTEM :: administrator link…";',
   '  else echo "aries: unknown command (try: aries system start)"; fi',
   '}',
+  '# Organization terminals — each needs its org PIN to log in.',
+  'civnet() { if [ "$1" = connect ]; then printf "\\033]1338;org:citizen\\007"; echo "CIVNET :: linking…"; else echo "usage: civnet connect"; fi; }',
+  'fleetnet() { if [ "$1" = connect ]; then printf "\\033]1338;org:marines\\007"; echo "FLEETNET :: linking…"; else echo "usage: fleetnet connect"; fi; }',
+  'blackfile() { if [ "$1" = connect ]; then printf "\\033]1338;org:secret_police\\007"; echo "BLACKFILE :: linking…"; else echo "usage: blackfile connect"; fi; }',
+  'warpnet() { if [ "$1" = connect ]; then printf "\\033]1338;org:spacers\\007"; echo "WARPNET :: linking…"; else echo "usage: warpnet connect"; fi; }',
+  'darknet() { if [ "$1" = connect ]; then printf "\\033]1338;org:criminal\\007"; echo "DARKNET :: linking…"; else echo "usage: darknet connect"; fi; }',
+  'openchannel() { if [ "$1" = connect ]; then printf "\\033]1338;org:unaffiliated\\007"; echo "OPEN CHANNEL :: linking…"; else echo "usage: openchannel connect"; fi; }',
   ''
 ].join('\n')
 

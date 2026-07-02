@@ -1,0 +1,53 @@
+import { useEffect, useRef, useState } from 'react'
+import { factionById, factionTerminal } from './lore'
+import { ORG_PINS } from './pins'
+import FactionTerminal from './FactionTerminal'
+import './codex.css'
+
+// Standalone org-terminal window (route #org-<faction>). Launched by the org's
+// shell command (e.g. `fleetnet connect`), gated by that org's single PIN.
+export default function OrgApp({ factionId }) {
+  const faction = factionById(factionId)
+  const t = faction ? factionTerminal(factionId) : null
+  const [authed, setAuthed] = useState(false)
+  const [pin, setPin] = useState('')
+  const [err, setErr] = useState(false)
+  const inputRef = useRef(null)
+
+  useEffect(() => { requestAnimationFrame(() => inputRef.current?.focus()) }, [])
+
+  if (!faction || !t) {
+    return <div className="fterm"><div className="fterm-body">UNKNOWN TERMINAL.</div></div>
+  }
+
+  const style = { '--f-accent': t.accent, '--f-bg': t.bg, '--f-ink': t.ink }
+  if (authed) return <FactionTerminal faction={faction} onExit={() => window.close()} />
+
+  const submit = (e) => {
+    e?.preventDefault()
+    if (pin.trim() === ORG_PINS[factionId]) setAuthed(true)
+    else { setErr(true); setPin('') }
+  }
+
+  return (
+    <div className="org-gate" style={style}>
+      <div className="aries-scanlines" />
+      <div className="og-code">{t.codename}</div>
+      <div className="og-org">{faction.label}</div>
+      <form onSubmit={submit} className={'og-form' + (err ? ' shake' : '')}>
+        <input
+          ref={inputRef}
+          type="password"
+          inputMode="numeric"
+          className="og-pin"
+          value={pin}
+          maxLength={12}
+          placeholder="• • • • • •"
+          onChange={(e) => { setPin(e.target.value); setErr(false) }}
+        />
+        <button className="og-go" type="submit">CONNECT</button>
+      </form>
+      <div className="og-label">{err ? 'ACCESS DENIED' : 'ORG PIN REQUIRED'}</div>
+    </div>
+  )
+}

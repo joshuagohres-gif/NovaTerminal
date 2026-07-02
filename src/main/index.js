@@ -116,17 +116,19 @@ function createWindow() {
 
 // The hidden "ARIES" D&D window — a separate BrowserWindow loading the same
 // bundle at #codex. Reused/focused if already open.
-let codexWin = null
-function openCodex(mode) {
-  const hash = mode === 'admin' ? 'codex-admin' : 'codex'
-  if (codexWin && !codexWin.isDestroyed()) { codexWin.focus(); return }
-  codexWin = new BrowserWindow({
+// Game windows (ARIES codex + per-org terminals), keyed by their route hash so
+// each is reused/focused if already open.
+const gameWins = new Map()
+function openGameWindow(hash, title) {
+  const existing = gameWins.get(hash)
+  if (existing && !existing.isDestroyed()) { existing.focus(); return }
+  const w = new BrowserWindow({
     width: 1060,
     height: 740,
     minWidth: 820,
     minHeight: 560,
     backgroundColor: '#0a0603',
-    title: 'ARIES SYSTEM',
+    title: title || 'ARIES SYSTEM',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -134,13 +136,14 @@ function openCodex(mode) {
       sandbox: false
     }
   })
-  codexWin.webContents.setWindowOpenHandler(({ url }) => {
+  w.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) electronShell.openExternal(url)
     return { action: 'deny' }
   })
-  if (isDev) codexWin.loadURL(process.env.ELECTRON_RENDERER_URL + '#' + hash)
-  else codexWin.loadFile(join(__dirname, '../renderer/index.html'), { hash })
-  codexWin.on('closed', () => { codexWin = null })
+  if (isDev) w.loadURL(process.env.ELECTRON_RENDERER_URL + '#' + hash)
+  else w.loadFile(join(__dirname, '../renderer/index.html'), { hash })
+  w.on('closed', () => gameWins.delete(hash))
+  gameWins.set(hash, w)
 }
 
 // --- Terminals: one PTY per tab, piped to xterm.js in the renderer ---
@@ -236,7 +239,14 @@ ipcMain.handle('git:info', (_e, dir) => {
 })
 
 // --- D&D "ARIES" Codex: open the hidden window + persist the traveler roster ---
-ipcMain.handle('codex:open', (_e, mode) => { openCodex(mode) })
+ipcMain.handle('codex:open', (_e, mode) => {
+  if (mode === 'admin') return openGameWindow('codex-admin', 'ARIES SYSTEM — ADMIN')
+  if (typeof mode === 'string' && mode.startsWith('org:')) {
+    const code = mode.slice(4).replace(/[^a-z_]/g, '')
+    return openGameWindow('org-' + code, 'ARIES · ORG TERMINAL')
+  }
+  openGameWindow('codex', 'ARIES SYSTEM')
+})
 const codexPath = () => join(app.getPath('userData'), 'aries-travelers.json')
 ipcMain.handle('codex:list', () => {
   try { const r = JSON.parse(readFileSync(codexPath(), 'utf8')); return Array.isArray(r) ? r : [] } catch { return [] }

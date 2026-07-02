@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import CodexBoot from './CodexBoot'
 import CodexGate from './CodexGate'
-import FactionTerminal from './FactionTerminal'
 import { ADMIN_PIN } from './pins'
 import { remoteEnabled, subscribe, saveEntry, deleteEntry } from './store'
 import { SETTING, SPECIES, FACTIONS, factionById, DISTRICTS, NOTABLES, SIMPLE_AUGS, ADVANCED_AUGS, cyberneticsClearance } from './lore'
@@ -41,7 +40,6 @@ export default function CodexApp() {
   const [roster, setRoster] = useState([])
   const [selId, setSelId] = useState(null)
   const [tab, setTab] = useState('plan')
-  const [factionView, setFactionView] = useState(null) // faction id of an open org terminal
   const [loaded, setLoaded] = useState(false)
   const remote = remoteEnabled()
   const editingRef = useRef(null) // id whose form is open locally (shielded from snapshot echo)
@@ -122,10 +120,6 @@ export default function CodexApp() {
   if (phase === 'boot') return <CodexBoot onDone={() => setPhase('gate')} />
   if (phase === 'gate') return <CodexGate adminOnly={adminOnly} onAuth={onAuth} />
 
-  // An open org terminal takes over the whole window (with a back button).
-  const openFaction = factionView ? factionById(factionView) : null
-  if (openFaction) return <FactionTerminal faction={openFaction} onExit={() => setFactionView(null)} />
-
   const others = roster.filter((c) => c.pin !== pin)
 
   return (
@@ -189,11 +183,6 @@ export default function CodexApp() {
             </div>
           ) : (
             <>
-              {sel.faction && (
-                <button className="aries-access" onClick={() => setFactionView(sel.faction)}>
-                  ⊕ ACCESS {factionById(sel.faction)?.label.toUpperCase()} TERMINAL
-                </button>
-              )}
               <nav className="aries-tabs">
                 <button className={tab === 'plan' ? 'on' : ''} onClick={() => setTab('plan')}>TRAVEL PLAN</button>
                 <button className={tab === 'manifest' ? 'on' : ''} onClick={() => setTab('manifest')}>MANIFEST</button>
