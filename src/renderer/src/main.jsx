@@ -17,12 +17,13 @@ const hash = window.location.hash
 const orgMatch = /^#org-([a-z_]+)$/.exec(hash)
 const cmdMatch = /^#orgcmd-([a-z_]+)$/.exec(hash)
 const isCodex = hash === '#codex' || hash === '#codex-admin'
+const isQuake = hash === '#quake'
 const game = hash === '#director'
   ? <DirectorApp />
   : cmdMatch
     ? <OrgApp factionId={cmdMatch[1]} commandMode />
     : orgMatch ? <OrgApp factionId={orgMatch[1]} /> : isCodex ? <CodexApp /> : null
-const rootApp = game ? <Suspense fallback={null}>{game}</Suspense> : <App />
+const rootApp = game ? <Suspense fallback={null}>{game}</Suspense> : <App quake={isQuake} />
 
 // NOTE: deliberately NOT wrapped in React.StrictMode. StrictMode double-mounts
 // effects in dev, which churns the xterm terminals (create/dispose/recreate) and

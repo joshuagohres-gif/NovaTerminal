@@ -24,7 +24,7 @@ function defaultLayout(tab) {
   return { dir: 'row', panes: [{ id: tab.id, kind: tab.kind, account: tab.account, cwd: tab.cwd, cmd: tab.cmd }], activePane: tab.id }
 }
 
-export default function App() {
+export default function App({ quake = false }) {
   const first = useRef(null)
   if (!first.current) first.current = createTab(uid(), 'shell')
 
@@ -71,13 +71,17 @@ export default function App() {
   const [bgShuffle, setBgShuffle] = useState(false)
   const [customThemes, setCustomThemes] = useState([])
   const [launchProfiles, setLaunchProfiles] = useState([])
+  const [quakeEnabled, setQuakeEnabled] = useState(true)
+  const [quakeHideOnBlur, setQuakeHideOnBlur] = useState(true)
+  const [framelessPref, setFramelessPref] = useState(false)
   const [onBattery, setOnBattery] = useState(false)
   const [janky, setJanky] = useState(false)
   const [welcomeOpen, setWelcomeOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const osReduce = useRef(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || false)
   const [updateVersion, setUpdateVersion] = useState(null)
-  const [booting, setBooting] = useState(true)
+  const [booting, setBooting] = useState(!quake) // quake window skips the boot cinematic
+  const [frameless, setFramelessActive] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [renamingId, setRenamingId] = useState(null)
@@ -147,6 +151,7 @@ export default function App() {
   }
 
   useEffect(() => { window.nova.profiles().then(setProfiles) }, [])
+  useEffect(() => { window.nova.flags().then((f) => setFramelessActive(!!f?.frameless)) }, [])
 
   // AUTO performance mode inputs: battery discharge + sustained frame jank.
   useEffect(() => {
@@ -184,6 +189,7 @@ export default function App() {
   // Restore the last session's tabs + splits (PTYs respawn fresh in each pane's
   // saved cwd). Kill the throwaway default pane spawned on first render.
   useEffect(() => {
+    if (quake) { sessionLoadedRef.current = true; return } // quake = scratch terminal, no session
     window.nova.session.get().then((snap) => {
       if (snap && Array.isArray(snap.tabs) && snap.tabs.length) {
         window.nova.pty.kill(first.current.id)
@@ -199,7 +205,7 @@ export default function App() {
   // Persist the session (debounced) after the initial restore. Panes store their
   // latest known cwd so a restore reopens them in the right place.
   useEffect(() => {
-    if (!sessionLoadedRef.current) return
+    if (!sessionLoadedRef.current || quake) return
     const liveCwd = (id, fallback) => paneInfoRef.current[id]?.cwd || fallback
     const snap = {
       activeId,
@@ -241,6 +247,9 @@ export default function App() {
       setBgShuffle(s.bgShuffle)
       setCustomThemes(Array.isArray(s.customThemes) ? s.customThemes : [])
       setLaunchProfiles(Array.isArray(s.launchProfiles) ? s.launchProfiles : [])
+      setQuakeEnabled(s.quakeEnabled)
+      setQuakeHideOnBlur(s.quakeHideOnBlur)
+      setFramelessPref(s.frameless)
       if (!s.seenWelcome) setWelcomeOpen(true)
       // Skip the boot animation if disabled or motion is reduced (setting or OS).
       if (s.bootAnim === false || s.reduceMotion || osReduce.current) setBooting(false)
@@ -256,13 +265,15 @@ export default function App() {
       bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
       bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
       pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer, cmdBlocks, notifySecs,
-      historyLog, safePaste, fontFamily, bgInterval, bgShuffle, customThemes, launchProfiles
+      historyLog, safePaste, fontFamily, bgInterval, bgShuffle, customThemes, launchProfiles,
+      quakeEnabled, quakeHideOnBlur, frameless: framelessPref
     }), 300)
     return () => clearTimeout(t)
   }, [bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
       bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
       pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer, cmdBlocks, notifySecs,
-      historyLog, safePaste, fontFamily, bgInterval, bgShuffle, customThemes, launchProfiles])
+      historyLog, safePaste, fontFamily, bgInterval, bgShuffle, customThemes, launchProfiles,
+      quakeEnabled, quakeHideOnBlur, framelessPref])
   useEffect(() => window.nova.pty.onExit(({ id }) => onPaneExit(id)), [])
   useEffect(() => {
     if (!autoBg || bgList.length < 2) return
@@ -450,7 +461,7 @@ export default function App() {
   }, [profiles, bgMode, hasVideos, clipHist, allThemes, launchProfiles])
 
   return (
-    <div className={'app' + (fxCrt ? ' crt' : '') + (motionReduced ? ' reduce-motion' : '')}>
+    <div className={'app' + (fxCrt ? ' crt' : '') + (motionReduced ? ' reduce-motion' : '') + (frameless ? ' frameless' : '') + (quake ? ' quake' : '')}>
       <Background src={bg?.src} opacity={bgOpacity} dim={!!activeInfo.running} pauseOnBlur={pauseBgOnBlur} forcePause={perfActive} />
       <AudioLayer
         hum={audio}
@@ -481,6 +492,13 @@ export default function App() {
           <button className={'ctl' + (crt ? ' on' : '')} onClick={() => setCrt((v) => !v)} title="CRT / scanline effect">CRT</button>
           <button className={'ctl' + (cursorFx ? ' on' : '')} onClick={() => setCursorFx((v) => !v)} title="Cursor trail effect">Trail</button>
           <button className="ctl ctl-gear" onClick={() => setSettingsOpen(true)} title="Settings">⚙</button>
+          {frameless && (
+            <div className="win-btns">
+              <button className="win-btn" onClick={() => window.nova.win.minimize()} title="Minimize">–</button>
+              <button className="win-btn" onClick={() => window.nova.win.maximize()} title="Maximize">□</button>
+              <button className="win-btn close" onClick={() => window.nova.win.close()} title="Close">×</button>
+            </div>
+          )}
         </div>
       </header>
 
@@ -640,7 +658,9 @@ export default function App() {
           renderer, setRenderer, cmdBlocks, setCmdBlocks, notifySecs, setNotifySecs,
           historyLog, setHistoryLog, safePaste, setSafePaste,
           fontFamily, setFontFamily, bgInterval, setBgInterval, bgShuffle, setBgShuffle,
-          customThemes, setCustomThemes, launchProfiles, setLaunchProfiles
+          customThemes, setCustomThemes, launchProfiles, setLaunchProfiles,
+          quakeEnabled, setQuakeEnabled, quakeHideOnBlur, setQuakeHideOnBlur,
+          framelessPref, setFramelessPref, framelessActive: frameless
         }}
       />
 

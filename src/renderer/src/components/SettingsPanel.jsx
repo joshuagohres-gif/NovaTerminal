@@ -229,6 +229,20 @@ export default function SettingsPanel({ open, onClose, prefs }) {
             </div>
           </section>
 
+          <section className="set-section">
+            <h4>Window</h4>
+            <Toggle label="Quake mode" hint="F12 drops a scratch terminal from the top of the screen" on={prefs.quakeEnabled} onChange={prefs.setQuakeEnabled} />
+            {prefs.quakeEnabled && (
+              <Toggle label="Hide quake on blur" hint="dismiss when it loses focus" on={prefs.quakeHideOnBlur} onChange={prefs.setQuakeHideOnBlur} />
+            )}
+            <Toggle
+              label="Frameless titlebar"
+              hint={'in-app window buttons + draggable header · needs restart' + (prefs.framelessPref !== prefs.framelessActive ? ' · RESTART PENDING' : '') + ' · experimental on Linux'}
+              on={prefs.framelessPref}
+              onChange={prefs.setFramelessPref}
+            />
+          </section>
+
           <section className="set-section about">
             <h4>About</h4>
             <div className="about-line">NovaTerminal {version && <b>v{version}</b>}</div>

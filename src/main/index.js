@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Menu, session, shell as electronShell, clipboard } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, session, shell as electronShell, clipboard, globalShortcut, screen } from 'electron'
 import { join } from 'path'
 import { homedir, tmpdir } from 'os'
 import { appendFileSync, writeFileSync, readFileSync, mkdtempSync, rmSync, existsSync, statSync } from 'fs'
@@ -70,7 +70,10 @@ function killAllPtys() {
   for (const id of [...ptyTmp.keys()]) cleanupPtyTmp(id)
 }
 
+let framelessActive = false // decided once at window creation (needs restart)
+
 function createWindow() {
+  framelessActive = !!loadSettings(settingsDir()).frameless
   win = new BrowserWindow({
     width: 1320,
     height: 840,
@@ -78,6 +81,7 @@ function createWindow() {
     minHeight: 560,
     backgroundColor: '#05060a',
     title: 'NovaTerminal',
+    frame: !framelessActive,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -234,12 +238,84 @@ ipcMain.handle('profiles:list', () => listProfiles())
 // (the renderer can't see the command-line switches), so the WebGL xterm
 // renderer only attempts to load where it can actually work.
 const gpuActive = !(process.platform === 'linux' && !process.env.NOVA_FORCE_GPU) && process.env.NOVA_SOFTWARE !== '1'
-ipcMain.handle('app:flags', () => ({ gpu: gpuActive, platform: process.platform }))
+ipcMain.handle('app:flags', (e) => ({
+  gpu: gpuActive,
+  platform: process.platform,
+  frameless: framelessActive && BrowserWindow.fromWebContents(e.sender) === win,
+  quake: BrowserWindow.fromWebContents(e.sender) === quakeWin
+}))
+
+// Window controls for the frameless titlebar.
+ipcMain.on('win:minimize', (e) => BrowserWindow.fromWebContents(e.sender)?.minimize())
+ipcMain.on('win:maximize', (e) => {
+  const w = BrowserWindow.fromWebContents(e.sender)
+  if (!w) return
+  if (w.isMaximized()) w.unmaximize()
+  else w.maximize()
+})
+ipcMain.on('win:close', (e) => BrowserWindow.fromWebContents(e.sender)?.close())
+
+// --- Quake mode: a top-docked drop-down terminal on a global shortcut ---
+// No slide animation on purpose: rapid setBounds loops are exactly the kind of
+// window churn that upsets this Linux GPU stack. Show/hide is instant.
+let quakeWin = null
+function toggleQuake() {
+  if (quakeWin && !quakeWin.isDestroyed()) {
+    if (quakeWin.isVisible() && quakeWin.isFocused()) { quakeWin.hide(); return }
+    positionQuake(quakeWin)
+    quakeWin.show()
+    quakeWin.focus()
+    return
+  }
+  quakeWin = new BrowserWindow({
+    show: false,
+    frame: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    backgroundColor: '#05060a',
+    title: 'NovaTerminal — quake',
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false
+    }
+  })
+  positionQuake(quakeWin)
+  quakeWin.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) electronShell.openExternal(url)
+    return { action: 'deny' }
+  })
+  quakeWin.on('blur', () => {
+    if (loadSettings(settingsDir()).quakeHideOnBlur && quakeWin && !quakeWin.isDestroyed()) quakeWin.hide()
+  })
+  quakeWin.on('closed', () => { quakeWin = null })
+  quakeWin.once('ready-to-show', () => { quakeWin.show(); quakeWin.focus() })
+  if (isDev) quakeWin.loadURL(process.env.ELECTRON_RENDERER_URL + '#quake')
+  else quakeWin.loadFile(join(__dirname, '../renderer/index.html'), { hash: 'quake' })
+}
+function positionQuake(w) {
+  const area = screen.getPrimaryDisplay().workArea
+  w.setBounds({ x: area.x, y: area.y, width: area.width, height: Math.round(area.height * 0.42) })
+}
+function syncQuakeShortcut(settings) {
+  try {
+    globalShortcut.unregister('F12')
+    if (settings.quakeEnabled) {
+      const ok = globalShortcut.register('F12', toggleQuake)
+      if (!ok) logEvent('quake shortcut registration failed (F12 taken?)')
+    }
+  } catch (e) { logEvent('quake shortcut error: ' + e) }
+}
 
 // --- Persisted preferences (settings.json in the OS userData dir) ---
 const settingsDir = () => app.getPath('userData')
 ipcMain.handle('settings:get', () => loadSettings(settingsDir()))
-ipcMain.handle('settings:set', (_e, patch) => saveSettings(settingsDir(), patch))
+ipcMain.handle('settings:set', (_e, patch) => {
+  const merged = saveSettings(settingsDir(), patch)
+  if (patch && typeof patch === 'object' && 'quakeEnabled' in patch) syncQuakeShortcut(merged)
+  return merged
+})
 
 // --- Git info for the status bar (execFile: no shell, dir validated) ---
 ipcMain.handle('git:info', (_e, dir) => {
@@ -382,7 +458,9 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(null)
   createWindow()
   initAutoUpdate()
+  syncQuakeShortcut(loadSettings(settingsDir()))
 })
+app.on('will-quit', () => { try { globalShortcut.unregisterAll() } catch { /* fine */ } })
 app.on('activate', () => {
   if (BrowserWindow.getAllWindows().length === 0) createWindow()
 })
