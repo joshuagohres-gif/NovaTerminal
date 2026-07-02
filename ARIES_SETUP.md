@@ -13,7 +13,8 @@ complete this, ARIES works fine but stores filings **locally per machine**.
 2. Start in **Production mode** (we set rules next). Pick any region close to you.
 
 ## 3. Paste your config
-Open `src/renderer/src/codex/firebaseConfig.js` and fill in the values you copied:
+Create `src/renderer/src/codex/firebaseConfig.local.js` (**gitignored** — the
+repo is public, so the key must never be committed) with the values you copied:
 ```js
 export const firebaseConfig = {
   apiKey: 'AIza...',
@@ -24,8 +25,8 @@ export const firebaseConfig = {
   appId: '1:1234567890:web:abcdef'
 }
 ```
-That's the only file you edit. `isConfigured()` flips on automatically once
-`apiKey` + `projectId` are set.
+That's the only file you create. `firebaseConfig.js` picks it up automatically
+at build time and `isConfigured()` flips on once `apiKey` + `projectId` are set.
 
 ## 4. Set Firestore security rules
 Firestore → **Rules** tab → paste → **Publish**:
@@ -33,16 +34,25 @@ Firestore → **Rules** tab → paste → **Publish**:
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /aries_travelers/{doc} {
-      allow read, write: if true;
+    match /{collection}/{doc} {
+      allow read, write: if collection in [
+        'aries_travelers', 'fleet_orders',
+        'aries_news', 'aries_bulletins', 'aries_mail', 'aries_ledger',
+        'aries_events', 'aries_intercepts', 'aries_vk', 'aries_dossiers',
+        'aries_chronicle', 'aries_ai_queue'
+      ];
     }
   }
 }
 ```
-> ⚠️ These rules are **open** (anyone with the app can read/write the
-> `aries_travelers` collection). That's fine for a private friends' game. Keep
-> the repo **private** so the config isn't public, or we can add Firebase App
-> Check / anonymous-auth gating later to lock it down.
+> ⚠️ These rules are **open** (anyone with the app can read/write the game
+> collections). That's fine for a private friends' game as long as the config
+> stays out of the public repo (hence the gitignored local file). Note that any
+> build you distribute still contains the key — share installers privately, and
+> we can add Firebase App Check / anonymous-auth gating later to lock it down. The list covers the roster,
+> FLEETNET orders, and every Director-console channel (news, bulletins, mail,
+> ledger, events, intercepts, VK, dossiers, chronicle) plus the reserved
+> AI-faction queue.
 
 ## 5. Rebuild & distribute
 - `npm run build` then launch — the config is **baked into the build**.

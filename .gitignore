@@ -6,3 +6,6 @@ dist/
 .vite/
 test-results/
 playwright-report/
+
+# ARIES Firebase config (real key — repo is public)
+src/renderer/src/codex/firebaseConfig.local.js
