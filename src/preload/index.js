@@ -24,7 +24,13 @@ contextBridge.exposeInMainWorld('nova', {
   flags: () => ipcRenderer.invoke('app:flags'),
   clipboard: {
     write: (text) => ipcRenderer.invoke('clipboard:write', text),
-    read: () => ipcRenderer.invoke('clipboard:read')
+    read: () => ipcRenderer.invoke('clipboard:read'),
+    history: () => ipcRenderer.invoke('clipboard:history')
+  },
+  history: {
+    record: (entry) => ipcRenderer.send('history:record', entry),
+    search: (query, limit) => ipcRenderer.invoke('history:search', query, limit),
+    suggest: (prefix, cwd, limit) => ipcRenderer.invoke('history:suggest', prefix, cwd, limit)
   },
   git: { info: (dir) => ipcRenderer.invoke('git:info', dir) },
   codex: {

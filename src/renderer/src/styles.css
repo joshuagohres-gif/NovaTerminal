@@ -590,3 +590,27 @@ input[type='range'] { width: 150px; accent-color: var(--accent); cursor: pointer
   color: var(--accent); background: transparent; border: 1px solid var(--panel-edge); border-radius: 5px; padding: 3px 8px;
 }
 .block-menu button:hover { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+
+/* --- broadcast input indicator --- */
+.pane-cell.broadcast { outline: 1px solid rgba(255, 95, 107, 0.75); outline-offset: -1px; }
+.pane-cell.broadcast::after {
+  content: '⇶ broadcast'; position: absolute; top: 4px; right: 26px; z-index: 5;
+  font-size: 10px; letter-spacing: 1px; color: #ff5f6b; pointer-events: none;
+}
+
+/* --- history search --- */
+.palette-item.hist { display: flex; justify-content: space-between; gap: 12px; }
+.hist-cmd { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist-ok { color: var(--accent); }
+.hist-bad { color: #ff5f6b; }
+
+/* --- safety paste --- */
+.paste-confirm { max-width: 640px; }
+.paste-preview {
+  margin: 0; padding: 10px 14px; max-height: 40vh; overflow: auto; font-size: 12px; line-height: 1.5;
+  color: var(--fg); background: rgba(0, 0, 0, 0.35); border-top: 1px solid var(--panel-edge); border-bottom: 1px solid var(--panel-edge);
+  white-space: pre-wrap; word-break: break-all;
+}
+.paste-actions { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.paste-hint { flex: 1; font-size: 11px; color: var(--muted); }
+.btn.primary { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }

@@ -15,7 +15,7 @@ const DEFAULT_ACCENT = [242, 206, 138]
 const PARK_AFTER_MS = 10 * 60 * 1000 // hidden this long → dispose the view (PTY lives on)
 const PARK_BUF_MAX = 512 * 1024 // output retained while parked
 
-export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, cmdColors, scrollback, parkTabs, renderer, cmdBlocks, onCwd, onCmdStart, onCmdEnd, onPrompt }) {
+export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, cmdColors, scrollback, parkTabs, renderer, cmdBlocks, safePaste, peers, onCwd, onCmdStart, onCmdEnd, onPrompt, onAskPaste }) {
   const hostRef = useRef(null)
   const canvasRef = useRef(null)
   const termRef = useRef(null)
@@ -23,7 +23,11 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
   const stepRef = useRef(null)
   const emitRef = useRef(null)
   const cbRef = useRef({})
-  cbRef.current = { onCwd, onCmdStart, onCmdEnd, onPrompt }
+  cbRef.current = { onCwd, onCmdStart, onCmdEnd, onPrompt, onAskPaste }
+  const spRef = useRef(safePaste)
+  spRef.current = safePaste
+  const peersRef = useRef(peers)
+  peersRef.current = peers
   // Tab parking: long-hidden panes serialize their buffer and dispose the xterm
   // instance (the biggest per-tab memory cost); the PTY keeps running and its
   // output accumulates in a capped buffer until the pane is shown again.
@@ -129,6 +133,11 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     let lineBuf = ''
     let suggestion = ''
     let history = []
+    // Seed the ghost history with frecency-ranked persisted commands (best
+    // last — the suggestion lookup scans from the end).
+    window.nova.history?.suggest('', '', 200).then((cmds) => {
+      if (Array.isArray(cmds) && cmds.length) history = [...cmds].reverse().concat(history)
+    }).catch(() => {})
     const ghost = document.createElement('div')
     ghost.className = 'term-ghost'
     ghost.style.display = 'none'
@@ -277,11 +286,25 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       const sel = term.getSelection()
       if (sel) window.nova.clipboard.write(sel)
     })
+    const risky = (text) => text.includes('\n') || text.includes('\r') || text.length > 500
     const onContext = (e) => {
       e.preventDefault()
-      window.nova.clipboard.read().then((text) => { if (text) term.paste(text) })
+      window.nova.clipboard.read().then((text) => {
+        if (!text) return
+        if (spRef.current && risky(text)) cbRef.current.onAskPaste?.(id, text)
+        else term.paste(text)
+      })
     }
     host.addEventListener('contextmenu', onContext)
+    // Keyboard/browser paste path (Ctrl+Shift+V etc): intercept before xterm.
+    const onPasteEvt = (e) => {
+      const text = e.clipboardData?.getData('text') ?? ''
+      if (!spRef.current || !risky(text)) return // let xterm paste normally
+      e.preventDefault()
+      e.stopPropagation()
+      cbRef.current.onAskPaste?.(id, text)
+    }
+    host.addEventListener('paste', onPasteEvt, true)
 
     // Flood protection: one xterm write per animation frame, and pause the PTY
     // when xterm's write queue backs up (see lib/flood.js).
@@ -301,7 +324,13 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       parkBufRef.current = []
     }
     sinkRef.current = (data) => batcher.push(data)
-    const inputSub = term.onData((data) => window.nova.pty.input(id, data))
+    // Broadcast input: when this pane's tab is in broadcast mode, keystrokes
+    // also go to its sibling panes (peers is empty otherwise).
+    const inputSub = term.onData((data) => {
+      window.nova.pty.input(id, data)
+      const ps = peersRef.current
+      if (ps && ps.length) for (const p of ps) window.nova.pty.input(p, data)
+    })
     window.nova.pty.create(id, opts)
 
     // Mirror typed input into lineBuf to drive the ghost suggestion. Reset on
@@ -523,6 +552,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       menu.remove()
       host.removeEventListener('mousedown', hideMenu)
       host.removeEventListener('contextmenu', onContext)
+      host.removeEventListener('paste', onPasteEvt, true)
       searchAddons.delete(id)
       serializeRef.current = null
       offCursor.dispose()

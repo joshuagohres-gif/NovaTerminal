@@ -6,6 +6,8 @@ import BootSequence from './components/BootSequence'
 import WelcomeModal from './components/WelcomeModal'
 import CommandPalette from './components/CommandPalette'
 import SearchBar from './components/SearchBar'
+import HistorySearch from './components/HistorySearch'
+import PasteConfirm from './components/PasteConfirm'
 import StatusBar from './components/StatusBar'
 import AudioLayer, { MUSIC_TRACKS } from './components/AudioLayer'
 import { createTab, removeTabState } from './lib/tabs'
@@ -58,6 +60,12 @@ export default function App() {
   const [renderer, setRenderer] = useState('auto')
   const [cmdBlocks, setCmdBlocks] = useState(true)
   const [notifySecs, setNotifySecs] = useState(8)
+  const [historyLog, setHistoryLog] = useState(true)
+  const [safePaste, setSafePaste] = useState(true)
+  const [histOpen, setHistOpen] = useState(false)
+  const [pasteReq, setPasteReq] = useState(null) // {paneId, text}
+  const [broadcastTabs, setBroadcastTabs] = useState(() => new Set())
+  const [clipHist, setClipHist] = useState([])
   const [onBattery, setOnBattery] = useState(false)
   const [janky, setJanky] = useState(false)
   const [welcomeOpen, setWelcomeOpen] = useState(false)
@@ -113,6 +121,10 @@ export default function App() {
       const info = paneInfoRef.current[id] || {}
       const durationMs = info.startTs ? Date.now() - info.startTs : null
       updatePaneInfo(id, { running: false, exit, durationMs })
+      // Persist to command history (main-side JSONL; skipped when disabled).
+      if (historyLog && info.cmd) {
+        window.nova.history.record({ cmd: info.cmd, cwd: info.cwd || '', exit, durationMs, ts: Date.now() })
+      }
       // Alert when a long command finishes while the window isn't focused.
       if (notifyDone && durationMs != null && durationMs >= notifySecs * 1000 && !document.hasFocus()) {
         try {
@@ -213,6 +225,8 @@ export default function App() {
       setRenderer(s.renderer)
       setCmdBlocks(s.cmdBlocks)
       setNotifySecs(s.notifySecs)
+      setHistoryLog(s.historyLog)
+      setSafePaste(s.safePaste)
       if (!s.seenWelcome) setWelcomeOpen(true)
       // Skip the boot animation if disabled or motion is reduced (setting or OS).
       if (s.bootAnim === false || s.reduceMotion || osReduce.current) setBooting(false)
@@ -227,12 +241,14 @@ export default function App() {
     const t = setTimeout(() => window.nova.settings.set({
       bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
       bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
-      pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer, cmdBlocks, notifySecs
+      pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer, cmdBlocks, notifySecs,
+      historyLog, safePaste
     }), 300)
     return () => clearTimeout(t)
   }, [bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
       bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
-      pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer, cmdBlocks, notifySecs])
+      pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer, cmdBlocks, notifySecs,
+      historyLog, safePaste])
   useEffect(() => window.nova.pty.onExit(({ id }) => onPaneExit(id)), [])
   useEffect(() => {
     if (!autoBg || bgList.length < 2) return
@@ -348,6 +364,7 @@ export default function App() {
     const onKey = (e) => {
       if (e.ctrlKey && e.shiftKey && e.code === 'KeyP') { e.preventDefault(); setPaletteOpen((o) => !o); return }
       if (e.ctrlKey && e.shiftKey && e.code === 'KeyF') { e.preventDefault(); setSearchOpen((o) => !o); return }
+      if (e.ctrlKey && e.shiftKey && e.code === 'KeyR') { e.preventDefault(); setHistOpen((o) => !o); return }
       if (e.ctrlKey && !e.shiftKey && !e.altKey) {
         if (e.key === '=' || e.key === '+') { e.preventDefault(); setFontSize((n) => Math.min(40, n + 1)) }
         else if (e.key === '-' || e.key === '_') { e.preventDefault(); setFontSize((n) => Math.max(8, n - 1)) }
@@ -357,6 +374,21 @@ export default function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+
+  // Refresh the clipboard-history entries whenever the palette opens.
+  useEffect(() => {
+    if (paletteOpen) window.nova.clipboard.history().then((h) => setClipHist(Array.isArray(h) ? h : []))
+  }, [paletteOpen])
+
+  const toggleBroadcast = () => {
+    const tid = activeRef.current
+    setBroadcastTabs((prev) => {
+      const next = new Set(prev)
+      if (next.has(tid)) next.delete(tid)
+      else next.add(tid)
+      return next
+    })
+  }
 
   // Actions available in the command palette. Rebuilt when the profile list or
   // background mode changes so labels/handlers stay current.
@@ -378,11 +410,14 @@ export default function App() {
       { id: 'toggle-music', title: 'Toggle sci-fi music', hint: 'audio', run: () => setMusic((v) => !v) },
       ...(MUSIC_TRACKS.length > 1 ? [{ id: 'music-next', title: 'Next music track', hint: 'audio', run: () => setMusicTrack((t) => (t + 1) % MUSIC_TRACKS.length) }] : []),
       { id: 'perf-mode', title: 'Performance mode: cycle off / on / auto', hint: 'effect', run: () => setPerfMode((m) => (m === 'off' ? 'on' : m === 'on' ? 'auto' : 'off')) },
+      { id: 'hist-search', title: 'Search command history', hint: 'Ctrl+Shift+R', run: () => setHistOpen(true) },
+      { id: 'broadcast', title: 'Toggle broadcast input (this tab\u2019s panes)', hint: '\u21f6', run: toggleBroadcast },
+      ...clipHist.map((t, i) => ({ id: 'clip-' + i, title: 'Paste: ' + (t.length > 48 ? t.slice(0, 48) + '\u2026' : t).replace(/\n/g, ' \u23ce '), hint: 'clipboard', run: () => window.nova.pty.input(activePaneId(), t) })),
       { id: 'search', title: 'Search scrollback', hint: 'Ctrl+Shift+F', run: () => setSearchOpen(true) },
       { id: 'settings', title: 'Open settings…', hint: 'settings', run: () => setSettingsOpen(true) }
     ]
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profiles, bgMode, hasVideos])
+  }, [profiles, bgMode, hasVideos, clipHist])
 
   return (
     <div className={'app' + (fxCrt ? ' crt' : '') + (motionReduced ? ' reduce-motion' : '')}>
@@ -485,7 +520,7 @@ export default function App() {
                         />
                       )}
                       <div
-                        className={'pane-cell' + (t.id === activeId && pane.id === l.activePane ? ' focused' : '')}
+                        className={'pane-cell' + (t.id === activeId && pane.id === l.activePane ? ' focused' : '') + (broadcastTabs.has(t.id) && l.panes.length > 1 ? ' broadcast' : '')}
                         style={{ flexGrow: l.sizes?.[i] ?? 1 }}
                         onMouseDown={() => focusPane(t.id, pane.id)}
                       >
@@ -505,6 +540,9 @@ export default function App() {
                           parkTabs={parkTabs}
                           renderer={renderer}
                           cmdBlocks={cmdBlocks}
+                          safePaste={safePaste}
+                          peers={broadcastTabs.has(t.id) ? l.panes.map((p) => p.id).filter((pid) => pid !== pane.id) : undefined}
+                          onAskPaste={(paneId, text) => setPasteReq({ paneId, text })}
                           onCwd={termHandlers.onCwd}
                           onCmdStart={termHandlers.onCmdStart}
                           onCmdEnd={termHandlers.onCmdEnd}
@@ -542,6 +580,16 @@ export default function App() {
 
       {searchOpen && <SearchBar paneId={activePaneId()} onClose={() => setSearchOpen(false)} />}
 
+      {histOpen && <HistorySearch paneId={activePaneId()} onClose={() => setHistOpen(false)} />}
+
+      {pasteReq && (
+        <PasteConfirm
+          text={pasteReq.text}
+          onConfirm={() => { window.nova.pty.input(pasteReq.paneId, pasteReq.text); setPasteReq(null) }}
+          onCancel={() => setPasteReq(null)}
+        />
+      )}
+
       <SettingsPanel
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
@@ -555,7 +603,8 @@ export default function App() {
           autosuggest, setAutosuggest, cmdColors, setCmdColors,
           pauseBgOnBlur, setPauseBgOnBlur, perfMode, setPerfMode, perfActive,
           scrollback, setScrollback, parkTabs, setParkTabs,
-          renderer, setRenderer, cmdBlocks, setCmdBlocks, notifySecs, setNotifySecs
+          renderer, setRenderer, cmdBlocks, setCmdBlocks, notifySecs, setNotifySecs,
+          historyLog, setHistoryLog, safePaste, setSafePaste
         }}
       />
 

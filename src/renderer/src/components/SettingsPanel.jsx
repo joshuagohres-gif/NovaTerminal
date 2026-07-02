@@ -95,6 +95,8 @@ export default function SettingsPanel({ open, onClose, prefs }) {
             <Toggle label="Autosuggest" hint="dim history suggestion · accept with →" on={prefs.autosuggest} onChange={prefs.setAutosuggest} />
             <Toggle label="Command colors" hint="tint known commands (aries, git, npm…)" on={prefs.cmdColors} onChange={prefs.setCmdColors} />
             <Toggle label="Command blocks" hint="gutter glyphs per command · Ctrl+↑/↓ jumps prompts" on={prefs.cmdBlocks} onChange={prefs.setCmdBlocks} />
+            <Toggle label="Command history log" hint="persist commands for Ctrl+Shift+R search (space-prefix to skip)" on={prefs.historyLog} onChange={prefs.setHistoryLog} />
+            <Toggle label="Safety paste" hint="confirm multiline / very long pastes" on={prefs.safePaste} onChange={prefs.setSafePaste} />
             <div className="set-row">
               <div className="set-label">Alert threshold <span className="set-hint">notify when an unfocused command ran ≥ {prefs.notifySecs}s</span></div>
               <input type="range" min="2" max="120" step="1"

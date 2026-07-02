@@ -8,6 +8,7 @@ import electronUpdater from 'electron-updater'
 import { buildSpawn, listProfiles } from './lib/spawn.js'
 import { loadSettings, saveSettings } from './lib/settings.js'
 import { buildIntegration } from './lib/shellIntegration.js'
+import { createHistoryStore } from './lib/history.js'
 
 const { autoUpdater } = electronUpdater
 
@@ -283,8 +284,37 @@ ipcMain.handle('codex:save', (_e, list) => {
 })
 
 // --- Clipboard bridge (copy-on-select / right-click paste) ---
-ipcMain.handle('clipboard:write', (_e, text) => { if (typeof text === 'string') clipboard.writeText(text) })
+// A small in-memory ring of recent copies feeds the palette's clipboard
+// history. Never persisted to disk.
+const clipRing = []
+ipcMain.handle('clipboard:write', (_e, text) => {
+  if (typeof text !== 'string') return
+  clipboard.writeText(text)
+  const t = text.slice(0, 4096)
+  if (t.trim() && clipRing[0] !== t) {
+    const i = clipRing.indexOf(t)
+    if (i >= 0) clipRing.splice(i, 1)
+    clipRing.unshift(t)
+    if (clipRing.length > 20) clipRing.pop()
+  }
+})
 ipcMain.handle('clipboard:read', () => clipboard.readText())
+ipcMain.handle('clipboard:history', () => [...clipRing])
+
+// --- Persistent command history (JSONL in userData; see lib/history.js) ---
+let historyStore = null
+const getHistory = () => historyStore || (historyStore = createHistoryStore(app.getPath('userData')))
+ipcMain.on('history:record', (_e, entry) => {
+  if (!entry || typeof entry !== 'object') return
+  if (!loadSettings(settingsDir()).historyLog) return
+  try { getHistory().record(entry) } catch { /* best effort */ }
+})
+ipcMain.handle('history:search', (_e, query, limit) => {
+  try { return getHistory().search(String(query ?? ''), Math.min(200, Number(limit) || 50)) } catch { return [] }
+})
+ipcMain.handle('history:suggest', (_e, prefix, cwd, limit) => {
+  try { return getHistory().suggest(String(prefix ?? ''), typeof cwd === 'string' ? cwd : '', Math.min(200, Number(limit) || 20)) } catch { return [] }
+})
 
 // --- Session snapshot (tabs/splits/layout restore) ---
 const sessionPath = () => join(app.getPath('userData'), 'session.json')
