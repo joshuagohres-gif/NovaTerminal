@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('nova', {
     input: (id, data) => ipcRenderer.send('pty:input', { id, data }),
     resize: (id, cols, rows) => ipcRenderer.send('pty:resize', { id, cols, rows }),
     kill: (id) => ipcRenderer.send('pty:kill', id),
+    pause: (id) => ipcRenderer.send('pty:pause', id),
+    resume: (id) => ipcRenderer.send('pty:resume', id),
     onData: (cb) => {
       const listener = (_e, payload) => cb(payload)
       ipcRenderer.on('pty:data', listener)

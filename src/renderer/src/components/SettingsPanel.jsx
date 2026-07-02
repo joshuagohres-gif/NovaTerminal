@@ -97,6 +97,25 @@ export default function SettingsPanel({ open, onClose, prefs }) {
           </section>
 
           <section className="set-section">
+            <h4>Performance</h4>
+            <div className="set-row">
+              <div className="set-label">Performance mode{prefs.perfActive && <span className="set-hint on-hint">engaged</span>}<span className="set-hint">suppress video / trail / sparks / CRT</span></div>
+              <div className="seg">
+                {['off', 'on', 'auto'].map((m) => (
+                  <button key={m} className={'seg-btn' + (prefs.perfMode === m ? ' on' : '')} onClick={() => prefs.setPerfMode(m)}>{m.toUpperCase()}</button>
+                ))}
+              </div>
+            </div>
+            <Toggle label="Pause video on blur" hint="stop background decode when unfocused" on={prefs.pauseBgOnBlur} onChange={prefs.setPauseBgOnBlur} />
+            <Toggle label="Park hidden tabs" hint="free a tab's renderer after 10 min hidden" on={prefs.parkTabs} onChange={prefs.setParkTabs} />
+            <div className="set-row">
+              <div className="set-label">Scrollback <span className="set-hint">{prefs.scrollback.toLocaleString()} lines</span></div>
+              <input type="range" min="500" max="50000" step="500"
+                value={prefs.scrollback} onChange={(e) => prefs.setScrollback(Number(e.target.value))} />
+            </div>
+          </section>
+
+          <section className="set-section">
             <h4>Audio</h4>
             <Toggle label="Ambient hum" on={prefs.audio} onChange={prefs.setAudio} />
             <Toggle label="Sci-fi music" hint={MUSIC_TRACKS.length ? `${MUSIC_TRACKS.length} tracks` : 'no tracks bundled'} on={prefs.music} onChange={prefs.setMusic} />

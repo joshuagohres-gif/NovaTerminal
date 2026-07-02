@@ -1,15 +1,19 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { SearchAddon } from '@xterm/addon-search'
+import { SerializeAddon } from '@xterm/addon-serialize'
 import { searchAddons } from '../lib/termRegistry'
 import { commandColor } from '../lib/commandColors'
+import { createBatcher, createFloodGate } from '../lib/flood'
 import '@xterm/xterm/css/xterm.css'
 
 const DEFAULT_ACCENT = [242, 206, 138]
+const PARK_AFTER_MS = 10 * 60 * 1000 // hidden this long → dispose the view (PTY lives on)
+const PARK_BUF_MAX = 512 * 1024 // output retained while parked
 
-export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, cmdColors, onCwd, onCmdStart, onCmdEnd, onPrompt }) {
+export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, cmdColors, scrollback, parkTabs, onCwd, onCmdStart, onCmdEnd, onPrompt }) {
   const hostRef = useRef(null)
   const canvasRef = useRef(null)
   const termRef = useRef(null)
@@ -18,6 +22,16 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
   const emitRef = useRef(null)
   const cbRef = useRef({})
   cbRef.current = { onCwd, onCmdStart, onCmdEnd, onPrompt }
+  // Tab parking: long-hidden panes serialize their buffer and dispose the xterm
+  // instance (the biggest per-tab memory cost); the PTY keeps running and its
+  // output accumulates in a capped buffer until the pane is shown again.
+  const [parked, setParked] = useState(false)
+  const sinkRef = useRef(null) // live batcher's push, or null while parked
+  const parkBufRef = useRef([])
+  const restoreRef = useRef('')
+  const serializeRef = useRef(null)
+  const sbRef = useRef(scrollback)
+  sbRef.current = scrollback
   const fxRef = useRef(cursorFx)
   fxRef.current = cursorFx
   const pmRef = useRef(powerMode)
@@ -31,7 +45,35 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
   const accentRef = useRef(accent || DEFAULT_ACCENT)
   accentRef.current = accent || DEFAULT_ACCENT
 
+  // PTY output subscription lives OUTSIDE the terminal-creation effect so it
+  // survives parking: while a live terminal exists, chunks flow to its batcher;
+  // while parked, they accumulate (capped) for replay on unpark.
   useEffect(() => {
+    const off = window.nova.pty.onData(({ id: pid, data }) => {
+      if (pid !== id) return
+      if (sinkRef.current) { sinkRef.current(data); return }
+      const buf = parkBufRef.current
+      buf.push(data)
+      let total = 0
+      for (const c of buf) total += c.length
+      while (buf.length > 1 && total > PARK_BUF_MAX) total -= buf.shift().length
+    })
+    return off
+  }, [id])
+
+  // Park after the pane has been hidden a while; unpark the moment it's shown.
+  useEffect(() => {
+    if (active) { if (parked) setParked(false); return }
+    if (!parkTabs || parked) return
+    const t = setTimeout(() => {
+      try { restoreRef.current = serializeRef.current?.serialize({ scrollback: Math.min(2000, sbRef.current || 2000) }) || '' } catch { restoreRef.current = '' }
+      setParked(true)
+    }, PARK_AFTER_MS)
+    return () => clearTimeout(t)
+  }, [active, parked, parkTabs])
+
+  useEffect(() => {
+    if (parked) return undefined
     const host = hostRef.current
     const canvas = canvasRef.current
     const term = new Terminal({
@@ -39,6 +81,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       fontSize: fontSize || 13,
       cursorBlink: true,
       allowTransparency: true,
+      scrollback: sbRef.current || 5000,
       theme: {
         background: 'rgba(0,0,0,0)',
         foreground: '#f0e6d0',
@@ -54,6 +97,9 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     const search = new SearchAddon()
     term.loadAddon(search)
     searchAddons.set(id, search)
+    const serialize = new SerializeAddon()
+    term.loadAddon(serialize)
+    serializeRef.current = serialize
     term.open(host)
     termRef.current = term
 
@@ -147,9 +193,24 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     }
     host.addEventListener('contextmenu', onContext)
 
-    const offData = window.nova.pty.onData(({ id: pid, data }) => {
-      if (pid === id) term.write(data)
+    // Flood protection: one xterm write per animation frame, and pause the PTY
+    // when xterm's write queue backs up (see lib/flood.js).
+    const gate = createFloodGate({
+      onPause: () => window.nova.pty.pause(id),
+      onResume: () => window.nova.pty.resume(id)
     })
+    const batcher = createBatcher(requestAnimationFrame)
+    batcher.onFlush((data) => {
+      gate.add(data.length)
+      try { term.write(data, () => gate.drain(data.length)) } catch { gate.drain(data.length) }
+    })
+    // Replay anything captured while this pane was parked, then go live.
+    if (restoreRef.current) { term.write(restoreRef.current); restoreRef.current = '' }
+    if (parkBufRef.current.length) {
+      batcher.push(parkBufRef.current.join(''))
+      parkBufRef.current = []
+    }
+    sinkRef.current = (data) => batcher.push(data)
     const inputSub = term.onData((data) => window.nova.pty.input(id, data))
     window.nova.pty.create(id, opts)
 
@@ -330,7 +391,9 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     if (document.fonts?.ready) document.fonts.ready.then(() => { try { doFit() } catch { /* disposed */ } })
 
     return () => {
-      offData()
+      sinkRef.current = null
+      batcher.clear()
+      gate.reset() // ensure a paused pty resumes even mid-flood
       inputSub.dispose()
       offLine.dispose()
       ghost.remove()
@@ -342,13 +405,16 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       offSel.dispose()
       host.removeEventListener('contextmenu', onContext)
       searchAddons.delete(id)
+      serializeRef.current = null
       offCursor.dispose()
       offRender.dispose()
       ro.disconnect()
       term.dispose()
+      termRef.current = null
       stepRef.current = null
     }
-  }, [id])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, parked])
 
   // Run the rAF loop ONLY while this tab is active; hidden tabs don't animate.
   // focus follows the active pane (not every visible pane in a split)
@@ -363,6 +429,12 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     term.options.fontSize = fontSize
     requestAnimationFrame(() => fitFnRef.current?.())
   }, [fontSize])
+
+  // Live scrollback changes from the settings slider.
+  useEffect(() => {
+    const term = termRef.current
+    if (term && scrollback) term.options.scrollback = scrollback
+  }, [scrollback])
 
   useEffect(() => {
     if (!active) return

@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react'
+
 // Backgrounds are auto-discovered from src/renderer/src/assets at build time via
 // Vite's import.meta.glob — drop any file into assets/backgrounds (images/gifs)
 // or assets/videos (mp4/webm) and it's picked up automatically, in dev and prod.
@@ -28,8 +30,32 @@ function toList(mods, kind) {
 export const IMAGE_BACKGROUNDS = toList(imageMods, 'image')
 export const VIDEO_BACKGROUNDS = toList(videoMods, 'video')
 
-export default function Background({ src, opacity = 1, dim = false }) {
+export default function Background({ src, opacity = 1, dim = false, pauseOnBlur = true, forcePause = false }) {
   const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(src || '')
+  const vidRef = useRef(null)
+  // Decoding a looping video costs real CPU on this software-rendered stack, so
+  // stop it whenever it can't be seen (window hidden/unfocused) or performance
+  // mode asks for a static frame (forcePause). The paused frame stays visible.
+  const [unseen, setUnseen] = useState(false)
+  useEffect(() => {
+    const update = () => setUnseen(document.hidden || (pauseOnBlur && !document.hasFocus()))
+    update()
+    document.addEventListener('visibilitychange', update)
+    window.addEventListener('blur', update)
+    window.addEventListener('focus', update)
+    return () => {
+      document.removeEventListener('visibilitychange', update)
+      window.removeEventListener('blur', update)
+      window.removeEventListener('focus', update)
+    }
+  }, [pauseOnBlur])
+  const paused = forcePause || unseen
+  useEffect(() => {
+    const v = vidRef.current
+    if (!v) return
+    if (paused) v.pause()
+    else v.play().catch(() => { /* not ready yet — autoplay attr covers it */ })
+  }, [paused, src])
   // While a command runs, gently dim + desaturate so foreground output pops.
   const style = {
     opacity: dim ? Math.max(0.1, opacity * 0.55) : opacity,
@@ -41,10 +67,11 @@ export default function Background({ src, opacity = 1, dim = false }) {
         (isVideo ? (
           <video
             key={src}
+            ref={vidRef}
             className="bg-media"
             style={style}
             src={src}
-            autoPlay
+            autoPlay={!paused}
             loop
             muted
             playsInline

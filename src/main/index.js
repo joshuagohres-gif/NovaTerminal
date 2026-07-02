@@ -216,6 +216,16 @@ ipcMain.on('pty:kill', (_e, id) => {
   ptys.get(id)?.kill()
   ptys.delete(id)
 })
+// Flow control: the renderer pauses a pty whose output xterm can't keep up
+// with (flood protection) and resumes it once the write buffer drains.
+ipcMain.on('pty:pause', (_e, id) => {
+  if (!isStr(id)) return
+  try { ptys.get(id)?.pause() } catch { /* unsupported/gone */ }
+})
+ipcMain.on('pty:resume', (_e, id) => {
+  if (!isStr(id)) return
+  try { ptys.get(id)?.resume() } catch { /* unsupported/gone */ }
+})
 
 ipcMain.handle('profiles:list', () => listProfiles())
 

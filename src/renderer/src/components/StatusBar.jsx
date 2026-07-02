@@ -3,7 +3,7 @@ import { getTheme } from '../lib/themes'
 
 // Bottom status bar. Left: cwd + git branch/dirty (from OSC 7 + git IPC).
 // Right: last command's exit code + duration, active theme, clock.
-export default function StatusBar({ info, themeId }) {
+export default function StatusBar({ info, themeId, perfActive }) {
   const [git, setGit] = useState(null)
   const [now, setNow] = useState('')
   const cwd = info?.cwd
@@ -48,6 +48,7 @@ export default function StatusBar({ info, themeId }) {
               {exit === 0 ? '✓' : '✗ ' + exit}{durText && <span className="sb-dur"> · {durText}</span>}
             </span>
           )}
+        {perfActive && <span className="sb-perf" title="Performance mode engaged — effects suppressed">⚡eco</span>}
         <span className="sb-theme">{getTheme(themeId).label}</span>
         <span className="sb-clock">{now}</span>
       </div>

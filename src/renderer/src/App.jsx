@@ -11,6 +11,7 @@ import AudioLayer, { MUSIC_TRACKS } from './components/AudioLayer'
 import { createTab, removeTabState } from './lib/tabs'
 import { applyTheme, accentArray, THEMES } from './lib/themes'
 import { playChime } from './lib/chime'
+import { resolvePerfActive, createJankProbe } from './lib/perfMode'
 
 const uid = () =>
   globalThis.crypto?.randomUUID?.() || 'id-' + Date.now() + '-' + Math.floor(Math.random() * 1e6)
@@ -50,6 +51,12 @@ export default function App() {
   const [reduceMotion, setReduceMotion] = useState(false)
   const [autosuggest, setAutosuggest] = useState(true)
   const [cmdColors, setCmdColors] = useState(true)
+  const [pauseBgOnBlur, setPauseBgOnBlur] = useState(true)
+  const [perfMode, setPerfMode] = useState('off')
+  const [scrollback, setScrollback] = useState(5000)
+  const [parkTabs, setParkTabs] = useState(true)
+  const [onBattery, setOnBattery] = useState(false)
+  const [janky, setJanky] = useState(false)
   const [welcomeOpen, setWelcomeOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const osReduce = useRef(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || false)
@@ -68,6 +75,12 @@ export default function App() {
   const hasVideos = VIDEO_BACKGROUNDS.length > 0
   const accent = accentArray(theme)
   const motionReduced = reduceMotion || osReduce.current
+  // Performance mode suppresses the expensive cosmetics (video decode, trail,
+  // sparks, CRT) without touching functionality. AUTO watches battery + jank.
+  const perfActive = resolvePerfActive(perfMode, { onBattery, janky })
+  const fxCursor = cursorFx && !perfActive
+  const fxPower = powerMode && !perfActive
+  const fxCrt = crt && !perfActive
 
   const tabsRef = useRef(tabs); tabsRef.current = tabs
   const activeRef = useRef(activeId); activeRef.current = activeId
@@ -109,6 +122,30 @@ export default function App() {
   }
 
   useEffect(() => { window.nova.profiles().then(setProfiles) }, [])
+
+  // AUTO performance mode inputs: battery discharge + sustained frame jank.
+  useEffect(() => {
+    if (perfMode !== 'auto') { setOnBattery(false); setJanky(false); return }
+    let bat = null
+    const upd = () => setOnBattery(bat ? !bat.charging : false)
+    navigator.getBattery?.().then((b) => { bat = b; upd(); b.addEventListener('chargingchange', upd) }).catch(() => {})
+    const probe = createJankProbe({ onChange: setJanky })
+    let raf = 0
+    let stopped = false
+    let last = performance.now()
+    const loop = (ts) => {
+      if (stopped) return
+      probe.sample(ts, ts - last)
+      last = ts
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => {
+      stopped = true
+      cancelAnimationFrame(raf)
+      bat?.removeEventListener('chargingchange', upd)
+    }
+  }, [perfMode])
 
   // Apply the theme's CSS variables whenever it changes.
   useEffect(() => { applyTheme(theme) }, [theme])
@@ -165,6 +202,10 @@ export default function App() {
       setReduceMotion(s.reduceMotion)
       setAutosuggest(s.autosuggest)
       setCmdColors(s.cmdColors)
+      setPauseBgOnBlur(s.pauseBgOnBlur)
+      setPerfMode(s.perfMode)
+      setScrollback(s.scrollback)
+      setParkTabs(s.parkTabs)
       if (!s.seenWelcome) setWelcomeOpen(true)
       // Skip the boot animation if disabled or motion is reduced (setting or OS).
       if (s.bootAnim === false || s.reduceMotion || osReduce.current) setBooting(false)
@@ -178,11 +219,13 @@ export default function App() {
     if (!loadedRef.current) return
     const t = setTimeout(() => window.nova.settings.set({
       bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
-      bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors
+      bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
+      pauseBgOnBlur, perfMode, scrollback, parkTabs
     }), 300)
     return () => clearTimeout(t)
   }, [bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
-      bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors])
+      bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
+      pauseBgOnBlur, perfMode, scrollback, parkTabs])
   useEffect(() => window.nova.pty.onExit(({ id }) => onPaneExit(id)), [])
   useEffect(() => {
     if (!autoBg || bgList.length < 2) return
@@ -327,6 +370,7 @@ export default function App() {
       { id: 'toggle-hum', title: 'Toggle ambient hum', hint: 'audio', run: () => setAudio((v) => !v) },
       { id: 'toggle-music', title: 'Toggle sci-fi music', hint: 'audio', run: () => setMusic((v) => !v) },
       ...(MUSIC_TRACKS.length > 1 ? [{ id: 'music-next', title: 'Next music track', hint: 'audio', run: () => setMusicTrack((t) => (t + 1) % MUSIC_TRACKS.length) }] : []),
+      { id: 'perf-mode', title: 'Performance mode: cycle off / on / auto', hint: 'effect', run: () => setPerfMode((m) => (m === 'off' ? 'on' : m === 'on' ? 'auto' : 'off')) },
       { id: 'search', title: 'Search scrollback', hint: 'Ctrl+Shift+F', run: () => setSearchOpen(true) },
       { id: 'settings', title: 'Open settings…', hint: 'settings', run: () => setSettingsOpen(true) }
     ]
@@ -334,8 +378,8 @@ export default function App() {
   }, [profiles, bgMode, hasVideos])
 
   return (
-    <div className={'app' + (crt ? ' crt' : '') + (motionReduced ? ' reduce-motion' : '')}>
-      <Background src={bg?.src} opacity={bgOpacity} dim={!!activeInfo.running} />
+    <div className={'app' + (fxCrt ? ' crt' : '') + (motionReduced ? ' reduce-motion' : '')}>
+      <Background src={bg?.src} opacity={bgOpacity} dim={!!activeInfo.running} pauseOnBlur={pauseBgOnBlur} forcePause={perfActive} />
       <AudioLayer
         hum={audio}
         music={music}
@@ -443,13 +487,15 @@ export default function App() {
                           active={t.id === activeId}
                           focused={t.id === activeId && pane.id === l.activePane}
                           opts={{ kind: pane.kind, account: pane.account, cwd: pane.cwd }}
-                          cursorFx={cursorFx}
+                          cursorFx={fxCursor}
                           accent={accent}
-                          powerMode={powerMode}
+                          powerMode={fxPower}
                           fontSize={fontSize}
                           reduceMotion={motionReduced}
                           autosuggest={autosuggest}
                           cmdColors={cmdColors}
+                          scrollback={scrollback}
+                          parkTabs={parkTabs}
                           onCwd={termHandlers.onCwd}
                           onCmdStart={termHandlers.onCmdStart}
                           onCmdEnd={termHandlers.onCmdEnd}
@@ -473,9 +519,9 @@ export default function App() {
         </section>
       </div>
 
-      <StatusBar info={activeInfo} themeId={theme} />
+      <StatusBar info={activeInfo} themeId={theme} perfActive={perfActive} />
 
-      {crt && <div className="crt-overlay" />}
+      {fxCrt && <div className="crt-overlay" />}
 
       {booting && !motionReduced && <BootSequence onDone={() => setBooting(false)} />}
 
@@ -497,7 +543,9 @@ export default function App() {
           audio, setAudio, music, setMusic, audioVolume, setAudioVolume,
           musicTrack, setMusicTrack, shellIntegration, setShellIntegration,
           notifyDone, setNotifyDone, reduceMotion, setReduceMotion,
-          autosuggest, setAutosuggest, cmdColors, setCmdColors
+          autosuggest, setAutosuggest, cmdColors, setCmdColors,
+          pauseBgOnBlur, setPauseBgOnBlur, perfMode, setPerfMode, perfActive,
+          scrollback, setScrollback, parkTabs, setParkTabs
         }}
       />
 

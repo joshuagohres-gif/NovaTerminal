@@ -24,7 +24,30 @@ export const DEFAULTS = {
   reduceMotion: false, // soften boot/CRT/particles/transitions
   seenWelcome: false, // first-run welcome shown?
   autosuggest: true, // history ghost-text suggestions
-  cmdColors: true // color the leading command word by type
+  cmdColors: true, // color the leading command word by type
+  // — performance —
+  pauseBgOnBlur: true, // pause video backgrounds when the window loses focus
+  perfMode: 'off', // 'off' | 'on' | 'auto' — suppress effects for weak machines
+  scrollback: 5000, // xterm scrollback lines
+  parkTabs: true, // serialize + dispose terminals hidden >10 min (PTY stays alive)
+  renderer: 'auto', // 'auto' | 'dom' — try WebGL when the GPU is on
+  // — command blocks / notifications —
+  cmdBlocks: true, // OSC-133 command-block gutter + navigation
+  notifySecs: 8, // notify when an unfocused command ran at least this long
+  // — history & input —
+  historyLog: true, // persist command history (JSONL in userData)
+  safePaste: true, // confirm multiline pastes
+  // — appearance extras —
+  fontFamily: '', // custom terminal font family ('' = built-in default)
+  bgInterval: 12, // auto-cycle interval, seconds
+  bgShuffle: false, // auto-cycle picks a random background instead of the next
+  perTabThemes: {}, // tabId → theme id (session-scoped remnants are harmless)
+  customThemes: [], // user-defined themes [{id,label,swatch,accentRgb,vars}]
+  launchProfiles: [], // [{id,name,cmd,cwd,theme}] — custom tab launchers
+  // — window chrome —
+  quakeEnabled: true, // F12 drop-down terminal
+  quakeHideOnBlur: true,
+  frameless: false // frameless window + in-app titlebar (needs restart; risky on Linux)
 }
 
 // Clamp ranges for numeric settings (min, max).
@@ -33,7 +56,60 @@ const NUMERIC = {
   bgOpacity: [0.15, 1],
   fontSize: [8, 40],
   musicTrack: [0, 100000],
-  audioVolume: [0, 1]
+  audioVolume: [0, 1],
+  scrollback: [500, 50000],
+  notifySecs: [2, 600],
+  bgInterval: [3, 3600]
+}
+
+// Allowed values for enum-ish string settings.
+const ENUMS = {
+  perfMode: ['off', 'on', 'auto'],
+  renderer: ['auto', 'dom'],
+  bgMode: ['image', 'video']
+}
+
+const str = (v, max = 128) => typeof v === 'string' && v.length <= max
+// Validators for structured settings. Each returns a cleaned value or undefined.
+const COMPLEX = {
+  customThemes(v) {
+    if (!Array.isArray(v)) return undefined
+    const out = []
+    for (const t of v.slice(0, 20)) {
+      if (!t || typeof t !== 'object') continue
+      if (!str(t.id, 64) || !t.id || !str(t.label, 64) || !t.label) continue
+      if (!str(t.swatch, 32) || !str(t.accentRgb, 32)) continue
+      if (!t.vars || typeof t.vars !== 'object') continue
+      const vars = {}
+      for (const [k, val] of Object.entries(t.vars)) {
+        if (/^--[a-z-]{1,32}$/.test(k) && str(val, 64)) vars[k] = val
+      }
+      out.push({ id: t.id, label: t.label, swatch: t.swatch, accentRgb: t.accentRgb, vars })
+    }
+    return out
+  },
+  launchProfiles(v) {
+    if (!Array.isArray(v)) return undefined
+    const out = []
+    for (const p of v.slice(0, 20)) {
+      if (!p || typeof p !== 'object') continue
+      if (!str(p.id, 64) || !p.id || !str(p.name, 64) || !p.name) continue
+      const clean = { id: p.id, name: p.name }
+      if (str(p.cmd, 512) && p.cmd) clean.cmd = p.cmd
+      if (str(p.cwd, 512) && p.cwd) clean.cwd = p.cwd
+      if (str(p.theme, 64) && p.theme) clean.theme = p.theme
+      out.push(clean)
+    }
+    return out
+  },
+  perTabThemes(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined
+    const out = {}
+    for (const [k, val] of Object.entries(v).slice(0, 100)) {
+      if (str(k, 80) && str(val, 64)) out[k] = val
+    }
+    return out
+  }
 }
 
 // Type-check + clamp an incoming patch against DEFAULTS. Returns only the
@@ -44,7 +120,10 @@ export function sanitize(patch) {
   for (const [k, def] of Object.entries(DEFAULTS)) {
     if (!(k in patch)) continue
     const v = patch[k]
-    if (typeof def === 'boolean') {
+    if (COMPLEX[k]) {
+      const cleaned = COMPLEX[k](v)
+      if (cleaned !== undefined) out[k] = cleaned
+    } else if (typeof def === 'boolean') {
       if (typeof v === 'boolean') out[k] = v
     } else if (typeof def === 'number') {
       const n = Number(v)
@@ -53,7 +132,11 @@ export function sanitize(patch) {
         out[k] = Math.min(hi, Math.max(lo, n))
       }
     } else if (typeof def === 'string') {
-      if (typeof v === 'string' && v.length > 0 && v.length < 64) out[k] = v
+      if (typeof v !== 'string' || v.length >= 64) continue
+      if (ENUMS[k] && !ENUMS[k].includes(v)) continue
+      // fontFamily may legitimately be reset to '' — other strings stay non-empty.
+      if (v.length === 0 && k !== 'fontFamily') continue
+      out[k] = v
     }
   }
   return out
