@@ -22,7 +22,8 @@ export const DEFAULTS = {
   shellIntegration: true, // OSC 133/7 markers injected into spawned shells
   notifyDone: true, // desktop notification + chime when a long command finishes unfocused
   reduceMotion: false, // soften boot/CRT/particles/transitions
-  seenWelcome: false // first-run welcome shown?
+  seenWelcome: false, // first-run welcome shown?
+  autosuggest: true // history ghost-text suggestions
 }
 
 // Clamp ranges for numeric settings (min, max).

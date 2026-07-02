@@ -8,7 +8,7 @@ import '@xterm/xterm/css/xterm.css'
 
 const DEFAULT_ACCENT = [242, 206, 138]
 
-export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, onCwd, onCmdStart, onCmdEnd, onPrompt }) {
+export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, onCwd, onCmdStart, onCmdEnd, onPrompt }) {
   const hostRef = useRef(null)
   const canvasRef = useRef(null)
   const termRef = useRef(null)
@@ -23,6 +23,8 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
   pmRef.current = powerMode
   const rmRef = useRef(reduceMotion)
   rmRef.current = reduceMotion
+  const asRef = useRef(autosuggest)
+  asRef.current = autosuggest
   const accentRef = useRef(accent || DEFAULT_ACCENT)
   accentRef.current = accent || DEFAULT_ACCENT
 
@@ -52,6 +54,49 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     term.open(host)
     termRef.current = term
 
+    // ----- history ghost-text autosuggest (renderer-side; no shell hooks) -----
+    // We mirror the line being typed, then show the tail of the most recent
+    // matching history command as dim "ghost" text; → accepts it. Purely an
+    // overlay — it never injects input unless you explicitly accept.
+    let lineBuf = ''
+    let suggestion = ''
+    let history = []
+    const ghost = document.createElement('div')
+    ghost.className = 'term-ghost'
+    ghost.style.display = 'none'
+    host.appendChild(ghost)
+    const positionGhost = () => {
+      if (!suggestion) { ghost.style.display = 'none'; return }
+      const b = term.buffer.active
+      const c = term._core?._renderService?.dimensions?.css?.cell
+      const w = c && c.width ? c.width : 8.4
+      const h = c && c.height ? c.height : 17
+      const screen = host.querySelector('.xterm-screen')
+      let ox = 0, oy = 0
+      if (screen) {
+        const sr = screen.getBoundingClientRect(); const hr = host.getBoundingClientRect()
+        ox = sr.left - hr.left; oy = sr.top - hr.top
+      }
+      ghost.textContent = suggestion
+      ghost.style.left = (ox + b.cursorX * w) + 'px'
+      ghost.style.top = (oy + b.cursorY * h) + 'px'
+      ghost.style.fontFamily = term.options.fontFamily
+      ghost.style.fontSize = (term.options.fontSize || 13) + 'px'
+      ghost.style.lineHeight = h + 'px'
+      ghost.style.display = ''
+    }
+    const refreshSuggestion = () => {
+      suggestion = ''
+      if (asRef.current && lineBuf.length > 0) {
+        for (let i = history.length - 1; i >= 0; i--) {
+          const hc = history[i]
+          if (hc !== lineBuf && hc.startsWith(lineBuf)) { suggestion = hc.slice(lineBuf.length); break }
+        }
+      }
+      positionGhost()
+    }
+    const resetLine = () => { lineBuf = ''; suggestion = ''; positionGhost() }
+
     // Copy-on-select + right-click paste (via the main-process clipboard bridge).
     const offSel = term.onSelectionChange(() => {
       const sel = term.getSelection()
@@ -68,6 +113,36 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     })
     const inputSub = term.onData((data) => window.nova.pty.input(id, data))
     window.nova.pty.create(id, opts)
+
+    // Mirror typed input into lineBuf to drive the ghost suggestion. Reset on
+    // anything we can't cleanly track (escape sequences / arrows / kill) so a
+    // desynced buffer just yields no suggestion rather than a wrong one.
+    const isPrintable = (s) => { for (const ch of s) { const c = ch.codePointAt(0); if (c < 0x20 || c === 0x7f) return false } return true }
+    const offLine = term.onData((data) => {
+      if (data === '\r' || data === '\n') {
+        const cmd = lineBuf.trim()
+        if (cmd) { history = history.filter((h) => h !== cmd); history.push(cmd); if (history.length > 500) history.shift() }
+        resetLine(); return
+      }
+      if (data === '\x7f' || data === '\b') { lineBuf = lineBuf.slice(0, -1); refreshSuggestion(); return }
+      if (data === '\x15') { lineBuf = ''; refreshSuggestion(); return } // Ctrl-U
+      if (data === '\x03' || data === '\x04') { resetLine(); return } // Ctrl-C / Ctrl-D
+      if (data.charCodeAt(0) === 0x1b) { resetLine(); return } // arrows / escape seqs
+      if (isPrintable(data)) { lineBuf += data; refreshSuggestion(); return }
+      resetLine()
+    })
+    // Accept the suggestion with → (only when one is showing; otherwise the key
+    // passes through to the shell as normal cursor movement).
+    term.attachCustomKeyEventHandler((e) => {
+      if (e.type === 'keydown' && e.key === 'ArrowRight' && suggestion) {
+        window.nova.pty.input(id, suggestion)
+        lineBuf += suggestion
+        suggestion = ''
+        positionGhost()
+        return false
+      }
+      return true
+    })
 
     // Shell-integration markers (OSC 133 semantic prompts + OSC 7 cwd). These
     // are consumed for status/gutter/timing and NOT rendered to the screen.
@@ -90,7 +165,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     }
     const oscInt = term.parser.registerOscHandler(133, (data) => {
       const t = data[0]
-      if (t === 'C') cbRef.current.onCmdStart?.(id)
+      if (t === 'C') { cbRef.current.onCmdStart?.(id); resetLine() }
       else if (t === 'D') {
         const ec = parseInt(data.split(';')[1] ?? '', 10)
         cbRef.current.onCmdEnd?.(id, ec)
@@ -103,6 +178,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       } else if (t === 'A') {
         cbRef.current.onPrompt?.(id)
         pendingDeco = makePromptDeco()
+        resetLine()
       }
       return true
     })
@@ -145,6 +221,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       tx = off.x + (b.cursorX + 0.5) * w
       ty = off.y + (b.cursorY + 0.5) * h
       if (!inited) { dx = tx; dy = ty; inited = true }
+      positionGhost()
     }
     const resizeCanvas = () => {
       canvas.width = host.clientWidth
@@ -237,6 +314,8 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     return () => {
       offData()
       inputSub.dispose()
+      offLine.dispose()
+      ghost.remove()
       offInput.dispose()
       oscInt.dispose()
       oscCwd.dispose()

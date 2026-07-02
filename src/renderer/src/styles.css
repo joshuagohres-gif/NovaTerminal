@@ -208,6 +208,16 @@ body {
 .xterm-viewport::-webkit-scrollbar { width: 8px; }
 .xterm-viewport::-webkit-scrollbar-thumb { background: var(--accent-dim); border-radius: 8px; }
 
+/* history ghost-text suggestion overlay (dim, non-interactive) */
+.term-ghost {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  color: var(--muted);
+  opacity: 0.5;
+  white-space: pre;
+}
+
 /* cursor-trail canvas sits above the text, ignores input */
 .cursor-fx {
   position: absolute;
