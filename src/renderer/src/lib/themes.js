@@ -13,7 +13,7 @@ export const THEMES = [
     accentRgb: '242, 206, 138',
     vars: {
       '--bg': '#07060a',
-      '--panel': 'rgba(18, 16, 12, 0.66)',
+      '--panel': 'rgba(18, 16, 12, 0.5)',
       '--panel-edge': 'rgba(242, 206, 138, 0.22)',
       '--fg': '#f0e6d0',
       '--muted': '#b7a888',
@@ -30,7 +30,7 @@ export const THEMES = [
     accentRgb: '87, 255, 143',
     vars: {
       '--bg': '#02080a',
-      '--panel': 'rgba(6, 18, 12, 0.66)',
+      '--panel': 'rgba(6, 18, 12, 0.5)',
       '--panel-edge': 'rgba(87, 255, 143, 0.22)',
       '--fg': '#d6ffd9',
       '--muted': '#7fb890',
@@ -47,7 +47,7 @@ export const THEMES = [
     accentRgb: '255, 79, 216',
     vars: {
       '--bg': '#0a0410',
-      '--panel': 'rgba(22, 8, 30, 0.64)',
+      '--panel': 'rgba(22, 8, 30, 0.5)',
       '--panel-edge': 'rgba(255, 79, 216, 0.24)',
       '--fg': '#ffdcf5',
       '--muted': '#c48fc0',
@@ -64,7 +64,7 @@ export const THEMES = [
     accentRgb: '111, 214, 255',
     vars: {
       '--bg': '#03070d',
-      '--panel': 'rgba(10, 16, 24, 0.64)',
+      '--panel': 'rgba(10, 16, 24, 0.5)',
       '--panel-edge': 'rgba(111, 214, 255, 0.22)',
       '--fg': '#dcefff',
       '--muted': '#8fb2c8',
@@ -132,7 +132,7 @@ export function makeCustomTheme(id, label, base) {
     base: { bg, fg, accent, onAccent },
     vars: {
       '--bg': bg,
-      '--panel': `rgba(${br}, ${bgr}, ${bb}, 0.66)`,
+      '--panel': `rgba(${br}, ${bgr}, ${bb}, 0.5)`,
       '--panel-edge': `rgba(${ar}, ${ag}, ${ab}, 0.22)`,
       '--fg': fg,
       '--muted': mixHex(fg, bg, 0.45),
