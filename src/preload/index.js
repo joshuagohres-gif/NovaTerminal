@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('nova', {
     }
   },
   profiles: () => ipcRenderer.invoke('profiles:list'),
+  flags: () => ipcRenderer.invoke('app:flags'),
   clipboard: {
     write: (text) => ipcRenderer.invoke('clipboard:write', text),
     read: () => ipcRenderer.invoke('clipboard:read')

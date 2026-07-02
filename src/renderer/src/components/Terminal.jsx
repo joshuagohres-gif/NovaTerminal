@@ -4,6 +4,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { SearchAddon } from '@xterm/addon-search'
 import { SerializeAddon } from '@xterm/addon-serialize'
+import { WebglAddon } from '@xterm/addon-webgl'
 import { searchAddons } from '../lib/termRegistry'
 import { commandColor } from '../lib/commandColors'
 import { createBatcher, createFloodGate } from '../lib/flood'
@@ -13,7 +14,7 @@ const DEFAULT_ACCENT = [242, 206, 138]
 const PARK_AFTER_MS = 10 * 60 * 1000 // hidden this long → dispose the view (PTY lives on)
 const PARK_BUF_MAX = 512 * 1024 // output retained while parked
 
-export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, cmdColors, scrollback, parkTabs, onCwd, onCmdStart, onCmdEnd, onPrompt }) {
+export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, cmdColors, scrollback, parkTabs, renderer, onCwd, onCmdStart, onCmdEnd, onPrompt }) {
   const hostRef = useRef(null)
   const canvasRef = useRef(null)
   const termRef = useRef(null)
@@ -102,6 +103,21 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     serializeRef.current = serialize
     term.open(host)
     termRef.current = term
+
+    // WebGL renderer — much faster glyph drawing, but only where the GPU is
+    // actually on (main disables it on this Linux config). Any failure —
+    // load error or a later lost context — falls back to the DOM renderer.
+    let webgl = null
+    if (renderer !== 'dom') {
+      window.nova.flags().then((f) => {
+        if (!f?.gpu || !termRef.current || termRef.current !== term) return
+        try {
+          webgl = new WebglAddon()
+          webgl.onContextLoss(() => { try { webgl.dispose() } catch { /* gone */ } webgl = null })
+          term.loadAddon(webgl)
+        } catch { webgl = null /* DOM renderer keeps working */ }
+      }).catch(() => {})
+    }
 
     // ----- history ghost-text autosuggest (renderer-side; no shell hooks) -----
     // We mirror the line being typed, then show the tail of the most recent
@@ -409,6 +425,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       offCursor.dispose()
       offRender.dispose()
       ro.disconnect()
+      try { webgl?.dispose() } catch { /* already lost */ }
       term.dispose()
       termRef.current = null
       stepRef.current = null

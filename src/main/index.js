@@ -229,6 +229,12 @@ ipcMain.on('pty:resume', (_e, id) => {
 
 ipcMain.handle('profiles:list', () => listProfiles())
 
+// Renderer-visible runtime flags. gpu: whether hardware acceleration is on
+// (the renderer can't see the command-line switches), so the WebGL xterm
+// renderer only attempts to load where it can actually work.
+const gpuActive = !(process.platform === 'linux' && !process.env.NOVA_FORCE_GPU) && process.env.NOVA_SOFTWARE !== '1'
+ipcMain.handle('app:flags', () => ({ gpu: gpuActive, platform: process.platform }))
+
 // --- Persisted preferences (settings.json in the OS userData dir) ---
 const settingsDir = () => app.getPath('userData')
 ipcMain.handle('settings:get', () => loadSettings(settingsDir()))

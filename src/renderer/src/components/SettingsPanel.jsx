@@ -107,6 +107,14 @@ export default function SettingsPanel({ open, onClose, prefs }) {
               </div>
             </div>
             <Toggle label="Pause video on blur" hint="stop background decode when unfocused" on={prefs.pauseBgOnBlur} onChange={prefs.setPauseBgOnBlur} />
+            <div className="set-row">
+              <div className="set-label">Text renderer <span className="set-hint">WebGL needs the GPU on (new tabs)</span></div>
+              <div className="seg">
+                {['auto', 'dom'].map((m) => (
+                  <button key={m} className={'seg-btn' + (prefs.renderer === m ? ' on' : '')} onClick={() => prefs.setRenderer(m)}>{m.toUpperCase()}</button>
+                ))}
+              </div>
+            </div>
             <Toggle label="Park hidden tabs" hint="free a tab's renderer after 10 min hidden" on={prefs.parkTabs} onChange={prefs.setParkTabs} />
             <div className="set-row">
               <div className="set-label">Scrollback <span className="set-hint">{prefs.scrollback.toLocaleString()} lines</span></div>

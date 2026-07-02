@@ -55,6 +55,7 @@ export default function App() {
   const [perfMode, setPerfMode] = useState('off')
   const [scrollback, setScrollback] = useState(5000)
   const [parkTabs, setParkTabs] = useState(true)
+  const [renderer, setRenderer] = useState('auto')
   const [onBattery, setOnBattery] = useState(false)
   const [janky, setJanky] = useState(false)
   const [welcomeOpen, setWelcomeOpen] = useState(false)
@@ -206,6 +207,7 @@ export default function App() {
       setPerfMode(s.perfMode)
       setScrollback(s.scrollback)
       setParkTabs(s.parkTabs)
+      setRenderer(s.renderer)
       if (!s.seenWelcome) setWelcomeOpen(true)
       // Skip the boot animation if disabled or motion is reduced (setting or OS).
       if (s.bootAnim === false || s.reduceMotion || osReduce.current) setBooting(false)
@@ -220,12 +222,12 @@ export default function App() {
     const t = setTimeout(() => window.nova.settings.set({
       bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
       bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
-      pauseBgOnBlur, perfMode, scrollback, parkTabs
+      pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer
     }), 300)
     return () => clearTimeout(t)
   }, [bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
       bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
-      pauseBgOnBlur, perfMode, scrollback, parkTabs])
+      pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer])
   useEffect(() => window.nova.pty.onExit(({ id }) => onPaneExit(id)), [])
   useEffect(() => {
     if (!autoBg || bgList.length < 2) return
@@ -496,6 +498,7 @@ export default function App() {
                           cmdColors={cmdColors}
                           scrollback={scrollback}
                           parkTabs={parkTabs}
+                          renderer={renderer}
                           onCwd={termHandlers.onCwd}
                           onCmdStart={termHandlers.onCmdStart}
                           onCmdEnd={termHandlers.onCmdEnd}
@@ -545,7 +548,8 @@ export default function App() {
           notifyDone, setNotifyDone, reduceMotion, setReduceMotion,
           autosuggest, setAutosuggest, cmdColors, setCmdColors,
           pauseBgOnBlur, setPauseBgOnBlur, perfMode, setPerfMode, perfActive,
-          scrollback, setScrollback, parkTabs, setParkTabs
+          scrollback, setScrollback, parkTabs, setParkTabs,
+          renderer, setRenderer
         }}
       />
 
