@@ -94,6 +94,12 @@ export default function SettingsPanel({ open, onClose, prefs }) {
             <Toggle label="Finished-command alerts" hint="notify + chime when a long command ends unfocused" on={prefs.notifyDone} onChange={prefs.setNotifyDone} />
             <Toggle label="Autosuggest" hint="dim history suggestion · accept with →" on={prefs.autosuggest} onChange={prefs.setAutosuggest} />
             <Toggle label="Command colors" hint="tint known commands (aries, git, npm…)" on={prefs.cmdColors} onChange={prefs.setCmdColors} />
+            <Toggle label="Command blocks" hint="gutter glyphs per command · Ctrl+↑/↓ jumps prompts" on={prefs.cmdBlocks} onChange={prefs.setCmdBlocks} />
+            <div className="set-row">
+              <div className="set-label">Alert threshold <span className="set-hint">notify when an unfocused command ran ≥ {prefs.notifySecs}s</span></div>
+              <input type="range" min="2" max="120" step="1"
+                value={prefs.notifySecs} onChange={(e) => prefs.setNotifySecs(Number(e.target.value))} />
+            </div>
           </section>
 
           <section className="set-section">

@@ -8,13 +8,14 @@ import { WebglAddon } from '@xterm/addon-webgl'
 import { searchAddons } from '../lib/termRegistry'
 import { commandColor } from '../lib/commandColors'
 import { createBatcher, createFloodGate } from '../lib/flood'
+import { createBlockTracker } from '../lib/blocks'
 import '@xterm/xterm/css/xterm.css'
 
 const DEFAULT_ACCENT = [242, 206, 138]
 const PARK_AFTER_MS = 10 * 60 * 1000 // hidden this long → dispose the view (PTY lives on)
 const PARK_BUF_MAX = 512 * 1024 // output retained while parked
 
-export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, cmdColors, scrollback, parkTabs, renderer, onCwd, onCmdStart, onCmdEnd, onPrompt }) {
+export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, cmdColors, scrollback, parkTabs, renderer, cmdBlocks, onCwd, onCmdStart, onCmdEnd, onPrompt }) {
   const hostRef = useRef(null)
   const canvasRef = useRef(null)
   const termRef = useRef(null)
@@ -33,6 +34,8 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
   const serializeRef = useRef(null)
   const sbRef = useRef(scrollback)
   sbRef.current = scrollback
+  const blocksOnRef = useRef(cmdBlocks)
+  blocksOnRef.current = cmdBlocks
   const fxRef = useRef(cursorFx)
   fxRef.current = cursorFx
   const pmRef = useRef(powerMode)
@@ -185,6 +188,77 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       styleOverlay(cmdEl, h)
       cmdEl.style.display = ''
     }
+    // ----- command-block gutter (OSC 133-driven) -----
+    // One glyph per block start in the viewport; click for actions (copy the
+    // command, copy its output, re-run). All DOM overlay — never injects input;
+    // markers are created via rAF, NEVER inside the OSC parser callback.
+    const blocks = createBlockTracker()
+    const gutter = document.createElement('div')
+    gutter.className = 'term-gutter'
+    host.appendChild(gutter)
+    const menu = document.createElement('div')
+    menu.className = 'block-menu'
+    menu.style.display = 'none'
+    host.appendChild(menu)
+    const hideMenu = () => { menu.style.display = 'none' }
+    const blockText = (hit, skipFirstLine) => {
+      const b = term.buffer.active
+      const last = Math.min(hit.endLine === Infinity ? b.length - 1 : hit.endLine, b.length - 1)
+      const lines = []
+      for (let l = hit.startLine + (skipFirstLine ? 1 : 0); l <= last; l++) {
+        const row = b.getLine(l)
+        if (row) lines.push(row.translateToString(true))
+      }
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop()
+      return lines.join('\n')
+    }
+    const showMenu = (hit, topPx) => {
+      menu.innerHTML = ''
+      const label = document.createElement('div')
+      label.className = 'block-menu-cmd'
+      label.textContent = (hit.block.cmd || '(command)').slice(0, 60)
+      menu.appendChild(label)
+      const add = (text, fn) => {
+        const btn = document.createElement('button')
+        btn.textContent = text
+        btn.onclick = (e) => { e.stopPropagation(); fn(); hideMenu() }
+        menu.appendChild(btn)
+      }
+      add('copy cmd', () => window.nova.clipboard.write(hit.block.cmd || ''))
+      add('copy output', () => window.nova.clipboard.write(blockText(hit, true)))
+      add('re-run', () => { if (hit.block.cmd) window.nova.pty.input(id, hit.block.cmd + '\r') })
+      menu.style.top = Math.max(0, topPx - 4) + 'px'
+      menu.style.display = ''
+    }
+    const renderGutter = () => {
+      if (!blocksOnRef.current) {
+        if (gutter.childElementCount) gutter.innerHTML = ''
+        return
+      }
+      const b = term.buffer.active
+      const { h, oy } = metrics()
+      const top = b.viewportY
+      const bottom = top + term.rows
+      gutter.innerHTML = ''
+      for (const blk of blocks.list()) {
+        const line = blk.marker.line
+        if (line < top || line >= bottom) continue
+        const g = document.createElement('div')
+        g.className = 'term-gutter-glyph ' + (blk.running ? 'run' : blk.exit === 0 ? 'ok' : 'bad')
+        g.textContent = '❯'
+        g.title = blk.cmd || ''
+        g.style.top = (oy + (line - top) * h) + 'px'
+        g.onclick = (e) => {
+          e.stopPropagation()
+          const hit = blocks.at(line)
+          if (hit) showMenu(hit, oy + (line - top) * h)
+        }
+        gutter.appendChild(g)
+      }
+    }
+    const offScroll = term.onScroll(() => { renderGutter(); hideMenu() })
+    host.addEventListener('mousedown', hideMenu)
+
     const refreshSuggestion = () => {
       suggestion = ''
       if (asRef.current && lineBuf.length > 0) {
@@ -234,10 +308,11 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     // anything we can't cleanly track (escape sequences / arrows / kill) so a
     // desynced buffer just yields no suggestion rather than a wrong one.
     const isPrintable = (s) => { for (const ch of s) { const c = ch.codePointAt(0); if (c < 0x20 || c === 0x7f) return false } return true }
+    let lastCmd = '' // most recent submitted command line (for block labels)
     const offLine = term.onData((data) => {
       if (data === '\r' || data === '\n') {
         const cmd = lineBuf.trim()
-        if (cmd) { history = history.filter((h) => h !== cmd); history.push(cmd); if (history.length > 500) history.shift() }
+        if (cmd) { lastCmd = cmd; history = history.filter((h) => h !== cmd); history.push(cmd); if (history.length > 500) history.shift() }
         resetLine(); return
       }
       if (data === '\x7f' || data === '\b') { lineBuf = lineBuf.slice(0, -1); refreshSuggestion(); return }
@@ -257,6 +332,15 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
         positionGhost()
         return false
       }
+      // Ctrl+Up / Ctrl+Down: jump between command blocks (prompt rows).
+      if (e.type === 'keydown' && e.ctrlKey && !e.shiftKey && !e.altKey && blocksOnRef.current &&
+          (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        const top = term.buffer.active.viewportY
+        const target = e.key === 'ArrowUp' ? blocks.prevLine(top) : blocks.nextLine(top)
+        if (target != null) term.scrollToLine(target)
+        else if (e.key === 'ArrowDown') term.scrollToBottom()
+        return false
+      }
       return true
     })
 
@@ -267,11 +351,25 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     // stop painting. Exit-code feedback lives in the status bar instead.
     const oscInt = term.parser.registerOscHandler(133, (data) => {
       const t = data[0]
-      if (t === 'C') { cbRef.current.onCmdStart?.(id); resetLine() }
-      else if (t === 'D') {
-        cbRef.current.onCmdEnd?.(id, parseInt(data.split(';')[1] ?? '', 10))
+      if (t === 'C') {
+        const cmdText = lastCmd
+        cbRef.current.onCmdStart?.(id, cmdText)
+        requestAnimationFrame(() => {
+          if (termRef.current !== term) return
+          try { blocks.onCmdStart(term.registerMarker(0), cmdText, Date.now()); renderGutter() } catch { /* disposed */ }
+        })
+        resetLine()
+      } else if (t === 'D') {
+        const exit = parseInt(data.split(';')[1] ?? '', 10)
+        cbRef.current.onCmdEnd?.(id, exit)
+        blocks.onCmdEnd(exit, Date.now()) // pure bookkeeping — no xterm calls here
+        requestAnimationFrame(() => { if (termRef.current === term) renderGutter() })
       } else if (t === 'A') {
         cbRef.current.onPrompt?.(id)
+        requestAnimationFrame(() => {
+          if (termRef.current !== term) return
+          try { blocks.onPrompt(term.registerMarker(0)) } catch { /* disposed */ }
+        })
         resetLine()
       }
       return true
@@ -317,6 +415,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       if (!inited) { dx = tx; dy = ty; inited = true }
       positionGhost()
       positionCmd()
+      renderGutter()
     }
     const resizeCanvas = () => {
       canvas.width = host.clientWidth
@@ -419,6 +518,10 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       oscCwd.dispose()
       oscCodex.dispose()
       offSel.dispose()
+      offScroll.dispose()
+      gutter.remove()
+      menu.remove()
+      host.removeEventListener('mousedown', hideMenu)
       host.removeEventListener('contextmenu', onContext)
       searchAddons.delete(id)
       serializeRef.current = null

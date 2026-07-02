@@ -56,6 +56,8 @@ export default function App() {
   const [scrollback, setScrollback] = useState(5000)
   const [parkTabs, setParkTabs] = useState(true)
   const [renderer, setRenderer] = useState('auto')
+  const [cmdBlocks, setCmdBlocks] = useState(true)
+  const [notifySecs, setNotifySecs] = useState(8)
   const [onBattery, setOnBattery] = useState(false)
   const [janky, setJanky] = useState(false)
   const [welcomeOpen, setWelcomeOpen] = useState(false)
@@ -106,16 +108,17 @@ export default function App() {
   }
   const termHandlers = {
     onCwd: (id, cwd) => updatePaneInfo(id, { cwd }),
-    onCmdStart: (id) => updatePaneInfo(id, { running: true, startTs: Date.now(), exit: undefined }),
+    onCmdStart: (id, cmd) => updatePaneInfo(id, { running: true, startTs: Date.now(), exit: undefined, cmd }),
     onCmdEnd: (id, exit) => {
-      const s = paneInfoRef.current[id]?.startTs
-      const durationMs = s ? Date.now() - s : null
+      const info = paneInfoRef.current[id] || {}
+      const durationMs = info.startTs ? Date.now() - info.startTs : null
       updatePaneInfo(id, { running: false, exit, durationMs })
       // Alert when a long command finishes while the window isn't focused.
-      if (notifyDone && durationMs != null && durationMs >= 8000 && !document.hasFocus()) {
+      if (notifyDone && durationMs != null && durationMs >= notifySecs * 1000 && !document.hasFocus()) {
         try {
-          // eslint-disable-next-line no-new
-          new Notification('NovaTerminal', { body: `Command finished (exit ${exit}) in ${Math.round(durationMs / 1000)}s` })
+          const label = info.cmd ? `\`${String(info.cmd).slice(0, 48)}\`` : 'Command'
+          const n = new Notification('NovaTerminal', { body: `${label} finished (exit ${exit}) in ${Math.round(durationMs / 1000)}s` })
+          n.onclick = () => { try { window.focus() } catch { /* best effort */ } }
         } catch { /* notifications unavailable */ }
         playChime(0.04 + audioVolume * 0.15)
       }
@@ -208,6 +211,8 @@ export default function App() {
       setScrollback(s.scrollback)
       setParkTabs(s.parkTabs)
       setRenderer(s.renderer)
+      setCmdBlocks(s.cmdBlocks)
+      setNotifySecs(s.notifySecs)
       if (!s.seenWelcome) setWelcomeOpen(true)
       // Skip the boot animation if disabled or motion is reduced (setting or OS).
       if (s.bootAnim === false || s.reduceMotion || osReduce.current) setBooting(false)
@@ -222,12 +227,12 @@ export default function App() {
     const t = setTimeout(() => window.nova.settings.set({
       bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
       bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
-      pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer
+      pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer, cmdBlocks, notifySecs
     }), 300)
     return () => clearTimeout(t)
   }, [bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
       bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
-      pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer])
+      pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer, cmdBlocks, notifySecs])
   useEffect(() => window.nova.pty.onExit(({ id }) => onPaneExit(id)), [])
   useEffect(() => {
     if (!autoBg || bgList.length < 2) return
@@ -499,6 +504,7 @@ export default function App() {
                           scrollback={scrollback}
                           parkTabs={parkTabs}
                           renderer={renderer}
+                          cmdBlocks={cmdBlocks}
                           onCwd={termHandlers.onCwd}
                           onCmdStart={termHandlers.onCmdStart}
                           onCmdEnd={termHandlers.onCmdEnd}
@@ -549,7 +555,7 @@ export default function App() {
           autosuggest, setAutosuggest, cmdColors, setCmdColors,
           pauseBgOnBlur, setPauseBgOnBlur, perfMode, setPerfMode, perfActive,
           scrollback, setScrollback, parkTabs, setParkTabs,
-          renderer, setRenderer
+          renderer, setRenderer, cmdBlocks, setCmdBlocks, notifySecs, setNotifySecs
         }}
       />
 
