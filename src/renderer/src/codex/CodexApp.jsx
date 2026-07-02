@@ -3,7 +3,10 @@ import CodexBoot from './CodexBoot'
 import CodexGate from './CodexGate'
 import { ADMIN_PIN } from './pins'
 import { remoteEnabled, subscribe, saveEntry, deleteEntry } from './store'
-import { SETTING, SPECIES, FACTIONS, factionById, DISTRICTS, NOTABLES, SIMPLE_AUGS, ADVANCED_AUGS, cyberneticsClearance } from './lore'
+import { subscribeChannel, byNewest } from './channels'
+import CodexComms from './CodexComms'
+import NewsTicker from './NewsTicker'
+import { SETTING, REPUBLIC, ACCORDS, SPECIES, FACTIONS, factionById, DISTRICTS, NOTABLES, SIMPLE_AUGS, ADVANCED_AUGS, cyberneticsClearance } from './lore'
 import './codex.css'
 
 const uid = () => globalThis.crypto?.randomUUID?.() || 'trav-' + Date.now() + '-' + Math.floor(Math.random() * 1e6)
@@ -41,6 +44,8 @@ export default function CodexApp() {
   const [selId, setSelId] = useState(null)
   const [tab, setTab] = useState('plan')
   const [loaded, setLoaded] = useState(false)
+  const [chronicle, setChronicle] = useState([])
+  useEffect(() => subscribeChannel('aries_chronicle', (l) => setChronicle(byNewest(l))), [])
   const remote = remoteEnabled()
   const editingRef = useRef(null) // id whose form is open locally (shielded from snapshot echo)
 
@@ -130,6 +135,7 @@ export default function CodexApp() {
         <div className="aries-title">INTERSTELLAR TRAVEL&nbsp;PLAN — FILING TERMINAL</div>
         <div className={'aries-stamp' + (isAdmin ? ' admin' : '')}>{isAdmin ? 'ADMINISTRATOR' : 'TRAVELER'}</div>
       </header>
+      <NewsTicker />
 
       <div className="aries-body">
         <aside className="aries-roster">
@@ -187,6 +193,7 @@ export default function CodexApp() {
                 <button className={tab === 'plan' ? 'on' : ''} onClick={() => setTab('plan')}>TRAVEL PLAN</button>
                 <button className={tab === 'manifest' ? 'on' : ''} onClick={() => setTab('manifest')}>MANIFEST</button>
                 <button className={tab === 'destination' ? 'on' : ''} onClick={() => setTab('destination')}>DESTINATION BRIEFING</button>
+                <button className={tab === 'comms' ? 'on' : ''} onClick={() => setTab('comms')}>COMMS</button>
               </nav>
 
               {tab === 'plan' && (
@@ -292,10 +299,19 @@ export default function CodexApp() {
                   </div>
                   <p>
                     <b>{SETTING.capital}</b> is the capital of {SETTING.colony} — the third world colonized by the
-                    Republic of Humanity beyond the solar system. It sits on the Earth-sized terraform moon <b>{SETTING.moon}</b>,
+                    Republic of Humanity beyond the solar system, founded in {SETTING.founded}. It sits on the Earth-sized terraform moon <b>{SETTING.moon}</b>,
                     in orbit of the vast ringed gas giant <b>{SETTING.giant}</b>, around a {SETTING.star.toLowerCase()}. Home to {SETTING.population} and
-                    the only official spaceport on the moon. {SETTING.tagline}
+                    the only official spaceport on the moon. Common currency: {SETTING.currency}. {SETTING.tagline}
                   </p>
+                  <h4>TRAVEL ADVISORY — {ACCORDS.name.toUpperCase()}</h4>
+                  <p>
+                    {ACCORDS.blurb} <span className="dim">{ACCORDS.where} · {ACCORDS.when}</span>
+                  </p>
+                  <h4>THE REPUBLIC OF HUMANITY</h4>
+                  <p>{REPUBLIC.government} <b>Current executive: {REPUBLIC.director}.</b></p>
+                  <ul className="brief-list">
+                    {REPUBLIC.colonies.map((c) => <li key={c.name}><b>{c.name}</b> — <span className="dim">{c.note}</span></li>)}
+                  </ul>
                   <h4>PRIMARY DISTRICTS</h4>
                   <ul className="brief-list">
                     {DISTRICTS.map((d) => <li key={d.name}><b>{d.name}</b> — <span className="dim">{d.note}</span></li>)}
@@ -308,8 +324,19 @@ export default function CodexApp() {
                   <ul className="brief-list">
                     {NOTABLES.map((n, i) => <li key={i} className="dim">{n}</li>)}
                   </ul>
+                  {chronicle.length > 0 && (
+                    <>
+                      <h4>ARIES INCIDENT LOG</h4>
+                      <ul className="brief-list">
+                        {chronicle.map((c) => (
+                          <li key={c.id}><b>{c.stardate} — {c.title}</b>{c.body ? <span className="dim"> — {c.body}</span> : null}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
                 </div>
               )}
+              {tab === 'comms' && <CodexComms sel={sel} isAdmin={isAdmin} />}
             </>
           )}
         </main>

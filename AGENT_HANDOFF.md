@@ -212,6 +212,18 @@ roles/PINs/species-mods/cybernetics, 6 org terminals with per-org boots, theming
 Common Reference, and interactive features incl. the FLEETNET command console); Firebase
 sync scaffolding with local fallback.
 
+**Live-play layer (added 2026-07-02):** `codex/channels.js` — generic GM↔player
+channels (Firestore when configured, else localStorage + storage events; same
+pattern as orders.js). `aries system direct` (admin PIN) opens the **Director
+Console** (`DirectorApp.jsx`, route `#director`): NewsNet, per-org bulletins,
+NPC messaging, credit ledger, alert level + terminal-intrusion events, Caesar
+intercepts, VK subjects + dossiers, campaign chronicle. Player side: NewsNet
+crawl + alert band + intrusion overlay + TRAFFIC tab in org terminals; Codex
+COMMS tab (mail + ledger) + incident log in the Destination Briefing; BLACKFILE
+Voight-Kampff bench + unlockable dossiers; DARKNET market can link a ledger ID.
+Unit tests in `codex/channels.test.js`. AI-controlled factions are designed but
+NOT built — see `AI_FACTIONS.md` (blocked on the user's Anthropic API key).
+
 **Pending / next (from the user):**
 1. **Activate Firebase** — user pastes config + sets Firestore rules (`ARIES_SETUP.md`). Then verify live sync end-to-end (roster + fleet orders).
 2. **More lore** — user will provide briefing/world text to expand `lore.js` (they said "expand briefings based on what I give you"; expanded modestly so far).
