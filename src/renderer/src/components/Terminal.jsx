@@ -4,11 +4,12 @@ import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { SearchAddon } from '@xterm/addon-search'
 import { searchAddons } from '../lib/termRegistry'
+import { commandColor } from '../lib/commandColors'
 import '@xterm/xterm/css/xterm.css'
 
 const DEFAULT_ACCENT = [242, 206, 138]
 
-export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, onCwd, onCmdStart, onCmdEnd, onPrompt }) {
+export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, cmdColors, onCwd, onCmdStart, onCmdEnd, onPrompt }) {
   const hostRef = useRef(null)
   const canvasRef = useRef(null)
   const termRef = useRef(null)
@@ -25,6 +26,8 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
   rmRef.current = reduceMotion
   const asRef = useRef(autosuggest)
   asRef.current = autosuggest
+  const csRef = useRef(cmdColors)
+  csRef.current = cmdColors
   const accentRef = useRef(accent || DEFAULT_ACCENT)
   accentRef.current = accent || DEFAULT_ACCENT
 
@@ -65,9 +68,15 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     ghost.className = 'term-ghost'
     ghost.style.display = 'none'
     host.appendChild(ghost)
-    const positionGhost = () => {
-      if (!suggestion) { ghost.style.display = 'none'; return }
-      const b = term.buffer.active
+    // Command-type coloring: a second non-interactive overlay that recolors the
+    // leading command word (aries=red, git/gh=amber, …) over the shell's echo.
+    const cmdEl = document.createElement('div')
+    cmdEl.className = 'term-cmd'
+    cmdEl.style.display = 'none'
+    host.appendChild(cmdEl)
+
+    // Shared cell metrics + screen offset for both overlays.
+    const metrics = () => {
       const c = term._core?._renderService?.dimensions?.css?.cell
       const w = c && c.width ? c.width : 8.4
       const h = c && c.height ? c.height : 17
@@ -77,13 +86,42 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
         const sr = screen.getBoundingClientRect(); const hr = host.getBoundingClientRect()
         ox = sr.left - hr.left; oy = sr.top - hr.top
       }
+      return { w, h, ox, oy }
+    }
+    const styleOverlay = (el, h) => {
+      el.style.fontFamily = term.options.fontFamily
+      el.style.fontSize = (term.options.fontSize || 13) + 'px'
+      el.style.lineHeight = h + 'px'
+    }
+    const positionGhost = () => {
+      if (!suggestion) { ghost.style.display = 'none'; return }
+      const b = term.buffer.active
+      const { w, h, ox, oy } = metrics()
       ghost.textContent = suggestion
       ghost.style.left = (ox + b.cursorX * w) + 'px'
       ghost.style.top = (oy + b.cursorY * h) + 'px'
-      ghost.style.fontFamily = term.options.fontFamily
-      ghost.style.fontSize = (term.options.fontSize || 13) + 'px'
-      ghost.style.lineHeight = h + 'px'
+      styleOverlay(ghost, h)
       ghost.style.display = ''
+    }
+    // Recolor the leading command token in place (overlay covers the echo).
+    const positionCmd = () => {
+      if (!csRef.current) { cmdEl.style.display = 'none'; return }
+      const idx = lineBuf.search(/\S/)
+      if (idx < 0) { cmdEl.style.display = 'none'; return }
+      const word = lineBuf.slice(idx).split(/\s/)[0]
+      const color = commandColor(word)
+      if (!color) { cmdEl.style.display = 'none'; return }
+      const b = term.buffer.active
+      // cursor sits at end of lineBuf, so the word starts here:
+      const startCol = b.cursorX - lineBuf.length + idx
+      if (startCol < 0 || startCol + word.length > term.cols) { cmdEl.style.display = 'none'; return }
+      const { w, h, ox, oy } = metrics()
+      cmdEl.textContent = word
+      cmdEl.style.color = color
+      cmdEl.style.left = (ox + startCol * w) + 'px'
+      cmdEl.style.top = (oy + b.cursorY * h) + 'px'
+      styleOverlay(cmdEl, h)
+      cmdEl.style.display = ''
     }
     const refreshSuggestion = () => {
       suggestion = ''
@@ -94,8 +132,9 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
         }
       }
       positionGhost()
+      positionCmd()
     }
-    const resetLine = () => { lineBuf = ''; suggestion = ''; positionGhost() }
+    const resetLine = () => { lineBuf = ''; suggestion = ''; positionGhost(); positionCmd() }
 
     // Copy-on-select + right-click paste (via the main-process clipboard bridge).
     const offSel = term.onSelectionChange(() => {
@@ -200,6 +239,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       ty = off.y + (b.cursorY + 0.5) * h
       if (!inited) { dx = tx; dy = ty; inited = true }
       positionGhost()
+      positionCmd()
     }
     const resizeCanvas = () => {
       canvas.width = host.clientWidth
@@ -294,6 +334,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       inputSub.dispose()
       offLine.dispose()
       ghost.remove()
+      cmdEl.remove()
       offInput.dispose()
       oscInt.dispose()
       oscCwd.dispose()

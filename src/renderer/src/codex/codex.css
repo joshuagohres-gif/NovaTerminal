@@ -2,15 +2,15 @@
    Share Tech Mono) are already @font-face'd in styles.css and loaded in this
    window too. Scoped under .aries / .aries-boot. */
 .aries, .aries-boot {
-  --o: #ff7a18;
-  --o-soft: #ff9d4d;
+  --o: #ff3b30;
+  --o-soft: #ff6b60;
   --paper: #f6efe4;
   --ink: #0a0705;
   --panel: #17100a;
-  --edge: rgba(255, 122, 24, 0.45);
+  --edge: rgba(255, 59, 48, 0.45);
   position: fixed;
   inset: 0;
-  background: radial-gradient(120% 120% at 50% 30%, #150d06 0%, #0a0705 70%, #050302 100%);
+  background: radial-gradient(120% 120% at 50% 30%, #170709 0%, #0a0505 70%, #050202 100%);
   color: var(--paper);
   font-family: 'Share Tech Mono', ui-monospace, monospace;
   overflow: hidden;
@@ -21,7 +21,7 @@
   position: fixed; inset: 0; z-index: 5; pointer-events: none;
   background:
     repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,0.28) 3px, rgba(0,0,0,0) 4px),
-    radial-gradient(130% 130% at 50% 50%, rgba(255,122,24,0.05) 0%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.55) 100%);
+    radial-gradient(130% 130% at 50% 50%, rgba(255,59,48,0.05) 0%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.55) 100%);
   animation: aries-flicker 6s infinite ease-in-out;
 }
 @keyframes aries-flicker { 0%,100% { opacity: 1; } 50% { opacity: 0.94; } }
@@ -30,24 +30,24 @@
 .aries-boot { display: flex; flex-direction: column; justify-content: center; padding: 6vh 8vw; }
 .aries-boot-scr {
   margin: 0; font-size: 14px; line-height: 1.55; color: var(--o-soft);
-  text-shadow: 0 0 8px rgba(255, 122, 24, 0.45); white-space: pre-wrap;
+  text-shadow: 0 0 8px rgba(255, 59, 48, 0.45); white-space: pre-wrap;
 }
 .aries-boot-scr .hdr { color: var(--paper); font-family: 'Orbitron', sans-serif; font-weight: 700; letter-spacing: 4px; font-size: 20px; }
 .aries-boot-scr .sub { color: var(--o); letter-spacing: 1px; }
-.aries-boot-scr .rule { color: rgba(255,122,24,0.5); }
+.aries-boot-scr .rule { color: rgba(255,59,48,0.5); }
 .aries-boot-scr .ok { color: var(--o-soft); }
-.aries-boot-scr .warn { color: #ffd7a1; }
-.aries-boot-scr .grant { color: var(--paper); font-weight: 700; letter-spacing: 2px; text-shadow: 0 0 12px rgba(255,122,24,0.8); }
+.aries-boot-scr .warn { color: #ffc4be; }
+.aries-boot-scr .grant { color: var(--paper); font-weight: 700; letter-spacing: 2px; text-shadow: 0 0 12px rgba(255,59,48,0.8); }
 .aries-cursor { color: var(--o); animation: aries-blink 1s steps(1) infinite; }
 @keyframes aries-blink { 0%,50% { opacity: 1; } 50.01%,100% { opacity: 0; } }
-.aries-skip { position: fixed; bottom: 20px; left: 8vw; color: rgba(255,122,24,0.6); font-size: 12px; }
+.aries-skip { position: fixed; bottom: 20px; left: 8vw; color: rgba(255,59,48,0.6); font-size: 12px; }
 
 /* ---------- app shell ---------- */
 .aries { display: flex; flex-direction: column; }
 .aries-head {
   display: flex; align-items: center; gap: 16px;
   padding: 12px 20px; border-bottom: 2px solid var(--o);
-  background: linear-gradient(180deg, rgba(255,122,24,0.14), rgba(255,122,24,0));
+  background: linear-gradient(180deg, rgba(255,59,48,0.14), rgba(255,59,48,0));
 }
 .aries-brand { font-family: 'Orbitron', sans-serif; font-weight: 700; letter-spacing: 3px; color: var(--o); font-size: 20px; }
 .aries-title { font-family: 'Orbitron', sans-serif; letter-spacing: 2px; color: var(--paper); font-size: 13px; }
@@ -64,10 +64,10 @@
   border: 1px solid transparent; cursor: pointer;
 }
 .aries-roster li:hover { border-color: var(--edge); }
-.aries-roster li.active { background: rgba(255,122,24,0.14); border-color: var(--o); }
+.aries-roster li.active { background: rgba(255,59,48,0.14); border-color: var(--o); }
 .rt-name { display: block; color: var(--paper); font-size: 13px; }
 .rt-sub { display: block; color: var(--o-soft); font-size: 11px; opacity: 0.8; }
-.rt-del { position: absolute; top: 8px; right: 8px; background: none; border: none; color: rgba(255,122,24,0.6); cursor: pointer; font-size: 15px; }
+.rt-del { position: absolute; top: 8px; right: 8px; background: none; border: none; color: rgba(255,59,48,0.6); cursor: pointer; font-size: 15px; }
 .rt-del:hover { color: var(--o); }
 .rt-empty { color: rgba(246,239,228,0.4); font-size: 12px; cursor: default; }
 .aries-new {
@@ -108,7 +108,7 @@
 /* briefing + empty */
 .aries-briefing { padding: 22px; overflow-y: auto; }
 .aries-briefing h3 { font-family: 'Orbitron', sans-serif; letter-spacing: 2px; color: var(--o); margin: 0 0 12px; }
-.classified { color: #ffd7a1; letter-spacing: 3px; }
+.classified { color: #ffc4be; letter-spacing: 3px; }
 .briefing-stub { list-style: none; padding: 0; margin-top: 16px; line-height: 2; color: var(--paper); }
 .aries-empty { display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; height: 100%; }
 .aries-empty p { font-family: 'Orbitron', sans-serif; letter-spacing: 2px; color: var(--o); }

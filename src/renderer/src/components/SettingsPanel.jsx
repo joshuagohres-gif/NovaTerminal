@@ -93,6 +93,7 @@ export default function SettingsPanel({ open, onClose, prefs }) {
             <Toggle label="Shell integration" hint="cwd / exit-code / timing markers · applies to new tabs" on={prefs.shellIntegration} onChange={prefs.setShellIntegration} />
             <Toggle label="Finished-command alerts" hint="notify + chime when a long command ends unfocused" on={prefs.notifyDone} onChange={prefs.setNotifyDone} />
             <Toggle label="Autosuggest" hint="dim history suggestion · accept with →" on={prefs.autosuggest} onChange={prefs.setAutosuggest} />
+            <Toggle label="Command colors" hint="tint known commands (aries, git, npm…)" on={prefs.cmdColors} onChange={prefs.setCmdColors} />
           </section>
 
           <section className="set-section">

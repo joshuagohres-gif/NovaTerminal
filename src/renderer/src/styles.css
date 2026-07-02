@@ -217,6 +217,14 @@ body {
   opacity: 0.5;
   white-space: pre;
 }
+/* command-type coloring overlay — recolors the leading command word in place */
+.term-cmd {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  white-space: pre;
+  font-weight: 700;
+}
 
 /* cursor-trail canvas sits above the text, ignores input */
 .cursor-fx {

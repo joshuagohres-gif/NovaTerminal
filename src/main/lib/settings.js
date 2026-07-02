@@ -23,7 +23,8 @@ export const DEFAULTS = {
   notifyDone: true, // desktop notification + chime when a long command finishes unfocused
   reduceMotion: false, // soften boot/CRT/particles/transitions
   seenWelcome: false, // first-run welcome shown?
-  autosuggest: true // history ghost-text suggestions
+  autosuggest: true, // history ghost-text suggestions
+  cmdColors: true // color the leading command word by type
 }
 
 // Clamp ranges for numeric settings (min, max).

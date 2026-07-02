@@ -49,6 +49,7 @@ export default function App() {
   const [notifyDone, setNotifyDone] = useState(true)
   const [reduceMotion, setReduceMotion] = useState(false)
   const [autosuggest, setAutosuggest] = useState(true)
+  const [cmdColors, setCmdColors] = useState(true)
   const [welcomeOpen, setWelcomeOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const osReduce = useRef(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || false)
@@ -163,6 +164,7 @@ export default function App() {
       setNotifyDone(s.notifyDone)
       setReduceMotion(s.reduceMotion)
       setAutosuggest(s.autosuggest)
+      setCmdColors(s.cmdColors)
       if (!s.seenWelcome) setWelcomeOpen(true)
       // Skip the boot animation if disabled or motion is reduced (setting or OS).
       if (s.bootAnim === false || s.reduceMotion || osReduce.current) setBooting(false)
@@ -176,11 +178,11 @@ export default function App() {
     if (!loadedRef.current) return
     const t = setTimeout(() => window.nova.settings.set({
       bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
-      bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest
+      bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors
     }), 300)
     return () => clearTimeout(t)
   }, [bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
-      bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest])
+      bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors])
   useEffect(() => window.nova.pty.onExit(({ id }) => onPaneExit(id)), [])
   useEffect(() => {
     if (!autoBg || bgList.length < 2) return
@@ -447,6 +449,7 @@ export default function App() {
                           fontSize={fontSize}
                           reduceMotion={motionReduced}
                           autosuggest={autosuggest}
+                          cmdColors={cmdColors}
                           onCwd={termHandlers.onCwd}
                           onCmdStart={termHandlers.onCmdStart}
                           onCmdEnd={termHandlers.onCmdEnd}
@@ -494,7 +497,7 @@ export default function App() {
           audio, setAudio, music, setMusic, audioVolume, setAudioVolume,
           musicTrack, setMusicTrack, shellIntegration, setShellIntegration,
           notifyDone, setNotifyDone, reduceMotion, setReduceMotion,
-          autosuggest, setAutosuggest
+          autosuggest, setAutosuggest, cmdColors, setCmdColors
         }}
       />
 
