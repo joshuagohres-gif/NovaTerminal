@@ -101,6 +101,67 @@ export const FACTIONS = [
 
 export const factionById = (id) => FACTIONS.find((f) => f.id === id)
 
+// Per-affiliation org terminals — a themed portal each traveler can log into once
+// they've declared an allegiance. `accent/bg/ink` theme it; lore/resources are
+// classified content (expand freely). Admins can open any; users only their own.
+export const FACTION_TERMINALS = {
+  citizen: {
+    codename: 'CIVNET', accent: '#3f7df0', bg: '#0a1020', ink: '#dbe6ff',
+    blurb: 'Republic Institute of High Study — Civilian Network',
+    lore: [
+      'The Republic of Humanity governs three extra-solar colonies under Republic Common law. New Carthage is the farthest.',
+      'Cybernetic study is tightly restricted; unauthorized full-body conversion is a Class-III offense punishable by exile.'
+    ],
+    resources: ['Institute archive access', 'Stipend & housing allocation', 'Warp-transit vouchers (approved routes)', 'Public medical & legal counsel']
+  },
+  marines: {
+    codename: 'FLEETNET', accent: '#d4a63a', bg: '#0b1a2b', ink: '#f2e9cf',
+    blurb: 'Outer Republic Fleet Command — Carthage',
+    lore: [
+      'Fleet Command HQ sits within Carthage. The Republic stands at the brink of war with the Calrissian Empire.',
+      'Personal warp units are loaned from the Spacers Guild for official and military operations.'
+    ],
+    resources: ['Requisition: standard-issue armament', 'Barracks & mess allocation', 'Fleet Academy training modules', 'Encrypted fleet comms channel']
+  },
+  secret_police: {
+    codename: 'BLACKFILE', accent: '#e0243e', bg: '#08080a', ink: '#f0d6da',
+    blurb: 'Office of the Chief Inspector — RESTRICTED',
+    lore: [
+      'Chief Inspector Elijah Bailey oversees all internal security of the Republic.',
+      'Blade Runners hunt rogue androids across the ten districts.',
+      'Full-body cybernetic conversion is authorized for field agents.'
+    ],
+    resources: ['Carthage surveillance-grid access', 'Blade Runner field kit', 'Interrogation protocols', 'Anonymous informant network']
+  },
+  spacers: {
+    codename: 'WARPNET', accent: '#9b6dff', bg: '#0c0a1a', ink: '#e7ddff',
+    blurb: 'Spacers Guild — Warp Operations',
+    lore: [
+      'Spacers alone create and operate personal warp technology.',
+      'Generation ships carry humankind to the deepest reaches of the galaxy.',
+      'Life above 0.5g is punishing for the guild-born.'
+    ],
+    resources: ['Personal warp-unit calibration', 'Guild berth aboard transit ships', 'Deep-route stellar cartography']
+  },
+  criminal: {
+    codename: 'DARKNET', accent: '#ff2d9b', bg: '#0a0410', ink: '#ffd9ef',
+    blurb: 'Dark Stars — you didn’t see this',
+    lore: [
+      'The Dark Stars control the Black Market and the buried undercity beneath Carthage.',
+      'The surface was built atop the ancient buried city; the underworld rises from below.',
+      'Cross the Stars and you disappear.'
+    ],
+    resources: ['Undercity safehouse network', 'Black-market fence contacts', 'Forged transit credentials', 'Untraceable comms']
+  },
+  unaffiliated: {
+    codename: 'OPEN CHANNEL', accent: '#8a8f98', bg: '#0e0f11', ink: '#e6e8ea',
+    blurb: 'Public Access Terminal',
+    lore: ['No allegiance on file. Public information only.'],
+    resources: ['Public transit schedules', 'District directory', 'Job board']
+  }
+}
+export const factionTerminal = (id) => FACTION_TERMINALS[id]
+
 // Cybernetics access is gated by station. Common people may take simple
 // enhancements, but full-body replacement is reserved for high-ranking Secret
 // Police, specialized soldiers, elite assassins, or licensed cyberneticists
