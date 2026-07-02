@@ -1,5 +1,14 @@
 # NovaTerminal Upgrade Plan
 
+> **STATUS (2026-07-02): ALL SIX PHASES IMPLEMENTED** (commits ec72837 →
+> e4b1f96, 80 unit tests green). Deviations from plan: notifications/duration
+> already existed (extended with command name, threshold setting, click-to-
+> focus); block "collapse" deferred to v2 as the plan allowed; history overlay
+> binds Ctrl+Shift+R (not Ctrl+R, which stays the shell's reverse-search);
+> ligature addon skipped; playlists = interval+shuffle (no time-of-day);
+> quake has no slide animation (Linux GPU safety). Everything below is
+> reference for what shipped + the user-verification checklists.
+
 Phased implementation plan for the 17 terminal upgrades brainstormed 2026-07-02.
 Ordered so each phase ships alone (build + tests green, user visually verifies),
 early phases de-risk later ones, and the flagship features land on plumbing the

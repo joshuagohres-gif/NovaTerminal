@@ -224,6 +224,20 @@ Voight-Kampff bench + unlockable dossiers; DARKNET market can link a ledger ID.
 Unit tests in `codex/channels.test.js`. AI-controlled factions are designed but
 NOT built — see `AI_FACTIONS.md` (blocked on the user's Anthropic API key).
 
+**Terminal upgrades (2026-07-02, commits ec72837→e4b1f96):** all six
+UPGRADE_PLAN.md phases shipped: perf pass (video pause on blur/hidden +
+perf-mode OFF/ON/AUTO w/ jank+battery probe, PTY flood control lib/flood.js,
+scrollback slider, 10-min tab parking via addon-serialize, ARIES code-split,
+font preload), WebGL renderer (AUTO/DOM w/ fallback; DOM on this machine),
+command blocks (lib/blocks.js + gutter overlay + Ctrl+↑/↓ + copy/re-run,
+markers deferred via rAF per the typing-bug rule), persistent history
+(main/lib/history.js JSONL + Ctrl+Shift+R overlay + frecency ghost seed),
+broadcast input, safety paste + clipboard ring, launch profiles (buildSpawn
+'custom'), custom-theme editor (makeCustomTheme) + per-tab themes + bg
+playlists + font picker, quake mode (F12) + opt-in frameless titlebar.
+New settings keys are all defaulted/validated in main/lib/settings.js.
+NOT GUI-verified here (headless) — needs the user's visual pass.
+
 **Pending / next (from the user):**
 1. **Activate Firebase** — user pastes config + sets Firestore rules (`ARIES_SETUP.md`). Then verify live sync end-to-end (roster + fleet orders).
 2. **More lore** — user will provide briefing/world text to expand `lore.js` (they said "expand briefings based on what I give you"; expanded modestly so far).
