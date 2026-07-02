@@ -304,11 +304,14 @@ function initAutoUpdate() {
 app.whenReady().then(() => {
   // Content-Security-Policy. Dev needs the Vite client (inline/eval + ws); prod
   // is strict. Either way the app only loads its own origin + local media.
+  // Firebase/Firestore endpoints for the ARIES central sync (network is allowed
+  // ONLY to these hosts, via connect-src — everything else stays locked down).
+  const fb = "https://*.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com"
   const csp = isDev
-    ? "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: http://localhost:* ws://localhost:*; img-src 'self' data: blob:; media-src 'self' data: blob:"
+    ? `default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: http://localhost:* ws://localhost:*; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' http://localhost:* ws://localhost:* ${fb}`
     // Prod loads over file://, so allow the `file:` scheme for our own bundle/
-    // assets while still blocking remote (http/https/ws) origins.
-    : "default-src 'self' file: data: blob:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; media-src 'self' file: data: blob:; connect-src 'self'"
+    // assets while still blocking remote origins except the Firebase hosts above.
+    : `default-src 'self' file: data: blob:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; media-src 'self' file: data: blob:; connect-src 'self' ${fb}`
   session.defaultSession.webRequest.onHeadersReceived((details, cb) => {
     cb({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [csp] } })
   })
