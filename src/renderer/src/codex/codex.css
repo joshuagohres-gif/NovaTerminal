@@ -113,11 +113,13 @@
 .fld.sm { max-width: 140px; }
 .fld.wide { grid-column: 1 / -1; }
 .fld label { font-size: 11px; letter-spacing: 1.5px; color: var(--cherry); }
-.fld input, .fld textarea {
+.fld input, .fld textarea, .fld select {
   font-family: inherit; font-size: 13px; color: var(--ink);
   background: var(--panel); border: 1px solid var(--edge); border-radius: 5px; padding: 8px 10px; outline: none; resize: vertical;
 }
-.fld input:focus, .fld textarea:focus { border-color: var(--cherry); box-shadow: 0 0 0 1px var(--cherry); }
+.fld select { cursor: pointer; }
+.fld input:focus, .fld textarea:focus, .fld select:focus { border-color: var(--cherry); box-shadow: 0 0 0 1px var(--cherry); }
+.species-note { font-size: 11px; color: var(--muted); line-height: 1.5; margin-top: -4px; }
 
 .aries-scores { grid-column: 1 / -1; margin-top: 4px; }
 .scores-head { font-size: 11px; letter-spacing: 1.5px; color: var(--cherry); margin-bottom: 8px; }
@@ -127,8 +129,15 @@
 .score input { width: 100%; text-align: center; font-family: inherit; font-size: 18px; color: var(--ink); background: transparent; border: none; outline: none; margin: 4px 0; }
 .score-mod { font-size: 12px; color: var(--muted); }
 
-.aries-briefing { padding: 22px; overflow-y: auto; }
-.aries-briefing h3 { font-family: 'Orbitron', sans-serif; letter-spacing: 2px; color: var(--cherry); margin: 0 0 12px; }
+.aries-briefing { padding: 22px; overflow-y: auto; line-height: 1.55; }
+.aries-briefing h3 { font-family: 'Orbitron', sans-serif; letter-spacing: 2px; color: var(--cherry); margin: 0 0 10px; }
+.aries-briefing h4 { font-family: 'Orbitron', sans-serif; letter-spacing: 1.5px; color: var(--cherry-dk); font-size: 12px; margin: 18px 0 8px; }
+.aries-briefing p { max-width: 70ch; }
+.brief-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 14px; font-size: 12px; color: var(--cherry); letter-spacing: 1px; }
+.brief-meta span { border: 1px solid var(--edge); border-radius: 4px; padding: 2px 8px; }
+.brief-list { list-style: none; padding: 0; margin: 0; }
+.brief-list li { padding: 4px 0; font-size: 13px; border-bottom: 1px solid rgba(200,16,46,0.12); }
+.brief-list b { color: var(--ink); }
 .classified { color: var(--cherry-dk); letter-spacing: 3px; font-weight: 700; }
 .aries-empty { display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; height: 100%; }
 .aries-empty p { font-family: 'Orbitron', sans-serif; letter-spacing: 2px; color: var(--cherry); }

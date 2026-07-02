@@ -18,6 +18,8 @@ const LINES = [
   { t: '> SECURITY LATTICE ............... ARMED', cls: 'ok' },
   { t: '> BIOMETRIC GATE ................. VERIFIED', cls: 'ok' },
   { t: '> CLEARANCE ...................... TRAVELER / TIER-III', cls: 'ok' },
+  { t: '> STARDATE ....................... 3526 A.D.', cls: 'ok' },
+  { t: '> DESTINATION .................... NEW CARTHAGE · GAEA PRIME', cls: 'ok' },
   { t: '----------------------------------------', cls: 'rule' },
   { t: '   ** RESTRICTED SYSTEM **', cls: 'warn' },
   { t: '   Unauthorized filing is a Class-VII offense', cls: 'warn' },

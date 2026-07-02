@@ -3,16 +3,18 @@ import CodexBoot from './CodexBoot'
 import CodexGate from './CodexGate'
 import { ADMIN_PIN } from './pins'
 import { remoteEnabled, subscribe, saveEntry, deleteEntry } from './store'
+import { SETTING, SPECIES, FACTIONS, factionById, DISTRICTS, NOTABLES } from './lore'
 import './codex.css'
 
 const uid = () => globalThis.crypto?.randomUUID?.() || 'trav-' + Date.now() + '-' + Math.floor(Math.random() * 1e6)
 const ABILITIES = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA']
+const speciesLabel = (id) => SPECIES.find((s) => s.id === id)?.label || id || ''
 
 function blankTraveler(pin) {
   return {
     id: uid(),
     pin,
-    designation: '', species: '', vocation: '', origin: '', tier: 1,
+    designation: '', species: '', faction: '', role: '', rank: '', origin: '', tier: 1,
     scores: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
     disposition: '', cargo: '', dossier: ''
   }
@@ -77,6 +79,7 @@ export default function CodexApp() {
   // Non-admins can only ever act on their own single filing.
   const effectiveSel = isAdmin ? selId : myEntry?.id
   const sel = roster.find((c) => c.id === effectiveSel)
+  const fac = sel ? factionById(sel.faction) : null
 
   // Remote mode: shield the open entry from snapshot echo + debounce-write it.
   useEffect(() => {
@@ -134,7 +137,7 @@ export default function CodexApp() {
                 {roster.map((c) => (
                   <li key={c.id} className={c.id === selId ? 'active' : ''} onClick={() => setSelId(c.id)}>
                     <span className="rt-name">{c.designation || 'UNFILED TRAVELER'}</span>
-                    <span className="rt-sub">PIN {c.pin || '—'} · {[c.species, c.vocation].filter(Boolean).join(' · ') || '—'}</span>
+                    <span className="rt-sub">PIN {c.pin || '—'} · {[speciesLabel(c.species), c.role].filter(Boolean).join(' · ') || '—'}</span>
                     <button className="rt-del" onClick={(e) => { e.stopPropagation(); removeTraveler(c.id) }} title="Remove filing">×</button>
                   </li>
                 ))}
@@ -149,7 +152,7 @@ export default function CodexApp() {
                 {myEntry ? (
                   <li className="active">
                     <span className="rt-name">{myEntry.designation || 'UNFILED TRAVELER'}</span>
-                    <span className="rt-sub">{[myEntry.species, myEntry.vocation].filter(Boolean).join(' · ') || 'your filing'}</span>
+                    <span className="rt-sub">{[speciesLabel(myEntry.species), myEntry.role].filter(Boolean).join(' · ') || 'your filing'}</span>
                   </li>
                 ) : (
                   <button className="aries-new" onClick={addTraveler}>＋ FILE TRAVEL PLAN</button>
@@ -186,9 +189,40 @@ export default function CodexApp() {
               {tab === 'plan' && (
                 <div className="aries-form">
                   <div className="fld"><label>DESIGNATION</label><input value={sel.designation} onChange={(e) => update({ designation: e.target.value })} placeholder="Traveler name (First Last)" /></div>
-                  <div className="fld"><label>SPECIES</label><input value={sel.species} onChange={(e) => update({ species: e.target.value })} placeholder="e.g. Human" /></div>
-                  <div className="fld"><label>VOCATION</label><input value={sel.vocation} onChange={(e) => update({ vocation: e.target.value })} placeholder="e.g. Ranger" /></div>
-                  <div className="fld"><label>POINT OF ORIGIN</label><input value={sel.origin} onChange={(e) => update({ origin: e.target.value })} placeholder="Home world / background" /></div>
+                  <div className="fld">
+                    <label>SPECIES</label>
+                    <select value={sel.species} onChange={(e) => update({ species: e.target.value })}>
+                      <option value="">— select —</option>
+                      {SPECIES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                    </select>
+                  </div>
+                  {sel.species && <div className="fld wide species-note">{SPECIES.find((s) => s.id === sel.species)?.note}</div>}
+                  <div className="fld">
+                    <label>ALLEGIANCE</label>
+                    <select value={sel.faction} onChange={(e) => update({ faction: e.target.value, role: '', rank: '' })}>
+                      <option value="">— select —</option>
+                      {FACTIONS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+                    </select>
+                  </div>
+                  {fac && (
+                    <div className="fld">
+                      <label>ROLE</label>
+                      <select value={sel.role} onChange={(e) => update({ role: e.target.value })}>
+                        <option value="">— select —</option>
+                        {fac.roles.map((r) => <option key={r} value={r}>{r}</option>)}
+                      </select>
+                    </div>
+                  )}
+                  {fac?.ranks && (
+                    <div className="fld">
+                      <label>RANK</label>
+                      <select value={sel.rank} onChange={(e) => update({ rank: e.target.value })}>
+                        <option value="">— select —</option>
+                        {fac.ranks.map((r) => <option key={r} value={r}>{r}</option>)}
+                      </select>
+                    </div>
+                  )}
+                  <div className="fld"><label>POINT OF ORIGIN</label><input value={sel.origin} onChange={(e) => update({ origin: e.target.value })} placeholder="Home world / district / background" /></div>
                   <div className="fld sm"><label>CLEARANCE TIER</label><input type="number" min="1" max="20" value={sel.tier} onChange={(e) => update({ tier: Number(e.target.value) })} /></div>
                   <div className="aries-scores">
                     <div className="scores-head">ATTRIBUTE ARRAY</div>
@@ -213,9 +247,30 @@ export default function CodexApp() {
               )}
               {tab === 'destination' && (
                 <div className="aries-briefing">
-                  <h3>DESTINATION BRIEFING</h3>
-                  <p className="classified">▓▓▓ BRIEFING PENDING CLEARANCE ▓▓▓</p>
-                  <p className="dim">World lore and the starting-planet dossier will be transmitted here once declassified by the Authority.</p>
+                  <h3>DESTINATION BRIEFING — {SETTING.colony}</h3>
+                  <div className="brief-meta">
+                    <span>YEAR {SETTING.year}</span>
+                    <span>{SETTING.system} · {SETTING.distance}</span>
+                    <span>{SETTING.star}</span>
+                  </div>
+                  <p>
+                    <b>{SETTING.capital}</b> is the capital of {SETTING.colony} — the third world colonized by the
+                    Republic of Humanity beyond the solar system. It sits on the Earth-sized terraform moon <b>{SETTING.moon}</b>,
+                    in orbit of the vast ringed gas giant <b>{SETTING.giant}</b>, around a {SETTING.star.toLowerCase()}. Home to {SETTING.population} and
+                    the only official spaceport on the moon. {SETTING.tagline}
+                  </p>
+                  <h4>PRIMARY DISTRICTS</h4>
+                  <ul className="brief-list">
+                    {DISTRICTS.map((d) => <li key={d.name}><b>{d.name}</b> — <span className="dim">{d.note}</span></li>)}
+                  </ul>
+                  <h4>KNOWN SPECIES</h4>
+                  <ul className="brief-list">
+                    {SPECIES.map((s) => <li key={s.id}><b>{s.label}</b> — <span className="dim">{s.note}</span></li>)}
+                  </ul>
+                  <h4>PERSONS OF NOTE</h4>
+                  <ul className="brief-list">
+                    {NOTABLES.map((n, i) => <li key={i} className="dim">{n}</li>)}
+                  </ul>
                 </div>
               )}
             </>
@@ -224,7 +279,7 @@ export default function CodexApp() {
       </div>
 
       <footer className="aries-foot">
-        <span>ARIES ORBITAL AUTHORITY</span>
+        <span>ARIES ORBITAL AUTHORITY · {SETTING.year} · {SETTING.colony}</span>
         <span className="dim">{isAdmin ? `${roster.length} filing(s) · local registry` : 'one filing per traveler · autosaved'}</span>
       </footer>
     </div>
