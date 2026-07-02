@@ -219,7 +219,16 @@
 .fterm-back:hover { background: var(--f-accent); color: var(--f-bg); }
 .fterm-name { font-family: 'Orbitron', sans-serif; font-weight: 700; letter-spacing: 3px; color: var(--f-accent); }
 .fterm-org { margin-left: auto; font-size: 12px; letter-spacing: 1px; opacity: 0.8; }
-.fterm-body { padding: 20px 24px; overflow-y: auto; line-height: 1.6; max-width: 860px; }
+.fterm-tabs { display: flex; gap: 4px; padding: 10px 18px 0; flex-wrap: wrap; }
+.fterm-tabs button {
+  padding: 7px 12px; font-family: inherit; font-size: 11px; letter-spacing: 1px;
+  color: var(--f-accent); background: transparent;
+  border: 1px solid color-mix(in srgb, var(--f-accent) 40%, transparent); border-bottom: none;
+  border-radius: 6px 6px 0 0; cursor: pointer;
+}
+.fterm-tabs button.on { color: var(--f-bg); background: var(--f-accent); border-color: var(--f-accent); }
+.fterm-body { padding: 18px 24px; overflow-y: auto; line-height: 1.6; max-width: 900px; }
+.kbody { margin-top: 6px; line-height: 1.55; }
 .fterm-blurb { color: var(--f-accent); letter-spacing: 1px; margin-bottom: 6px; }
 .fterm-body h4 { font-family: 'Orbitron', sans-serif; letter-spacing: 1.5px; color: var(--f-accent); font-size: 12px; margin: 18px 0 8px; }
 .fterm-body p { max-width: 72ch; }

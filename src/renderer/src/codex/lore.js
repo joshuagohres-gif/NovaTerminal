@@ -110,7 +110,8 @@ export const FACTION_TERMINALS = {
     blurb: 'Republic Institute of High Study — Civilian Network',
     lore: [
       'The Republic of Humanity governs three extra-solar colonies under Republic Common law. New Carthage is the farthest.',
-      'Cybernetic study is tightly restricted; unauthorized full-body conversion is a Class-III offense punishable by exile.'
+      'Cybernetic study is tightly restricted; unauthorized full-body conversion is a Class-III offense punishable by exile.',
+      'A seat at the Institute is the surest path to citizenship-with-standing; Warp Technology study is the most competitive track for those not born to the Spacers Guild.'
     ],
     resources: ['Institute archive access', 'Stipend & housing allocation', 'Warp-transit vouchers (approved routes)', 'Public medical & legal counsel']
   },
@@ -119,7 +120,8 @@ export const FACTION_TERMINALS = {
     blurb: 'Outer Republic Fleet Command — Carthage',
     lore: [
       'Fleet Command HQ sits within Carthage. The Republic stands at the brink of war with the Calrissian Empire.',
-      'Personal warp units are loaned from the Spacers Guild for official and military operations.'
+      'Personal warp units are loaned from the Spacers Guild for official and military operations.',
+      'The Republic balks at open war only because of the Calrissian Empire’s sheer size. Fleet doctrine assumes a first strike could come at New Carthage — the farthest, most exposed colony.'
     ],
     resources: ['Requisition: standard-issue armament', 'Barracks & mess allocation', 'Fleet Academy training modules', 'Encrypted fleet comms channel']
   },
@@ -129,7 +131,8 @@ export const FACTION_TERMINALS = {
     lore: [
       'Chief Inspector Elijah Bailey oversees all internal security of the Republic.',
       'Blade Runners hunt rogue androids across the ten districts.',
-      'Full-body cybernetic conversion is authorized for field agents.'
+      'Full-body cybernetic conversion is authorized for field agents.',
+      'Every citizen of Carthage is on file. The Office answers to the Chief Inspector alone — not the Fleet, not the districts. Discretion is not optional.'
     ],
     resources: ['Carthage surveillance-grid access', 'Blade Runner field kit', 'Interrogation protocols', 'Anonymous informant network']
   },
@@ -139,7 +142,8 @@ export const FACTION_TERMINALS = {
     lore: [
       'Spacers alone create and operate personal warp technology.',
       'Generation ships carry humankind to the deepest reaches of the galaxy.',
-      'Life above 0.5g is punishing for the guild-born.'
+      'Life above 0.5g is punishing for the guild-born.',
+      'The Guild answers to no colony. Its monopoly on personal warp is its shield — the Republic cannot cross the stars without us, and we intend to keep it that way.'
     ],
     resources: ['Personal warp-unit calibration', 'Guild berth aboard transit ships', 'Deep-route stellar cartography']
   },
@@ -149,14 +153,18 @@ export const FACTION_TERMINALS = {
     lore: [
       'The Dark Stars control the Black Market and the buried undercity beneath Carthage.',
       'The surface was built atop the ancient buried city; the underworld rises from below.',
-      'Cross the Stars and you disappear.'
+      'Cross the Stars and you disappear.',
+      'We move what the Republic bans and know what the Secret Police pretend not to. The undercity is ours; the surface just doesn’t know it yet.'
     ],
     resources: ['Undercity safehouse network', 'Black-market fence contacts', 'Forged transit credentials', 'Untraceable comms']
   },
   unaffiliated: {
     codename: 'OPEN CHANNEL', accent: '#8a8f98', bg: '#0e0f11', ink: '#e6e8ea',
     blurb: 'Public Access Terminal',
-    lore: ['No allegiance on file. Public information only.'],
+    lore: [
+      'No allegiance on file. Public information only.',
+      'Open to all residents and travelers of New Carthage. Mind the district advisories and the curfew near the Criminal Outskirts.'
+    ],
     resources: ['Public transit schedules', 'District directory', 'Job board']
   }
 }
@@ -205,6 +213,59 @@ export const FACTION_BOOTS = {
     '> NO CLEARANCE REQUIRED',
     '> LOADING DISTRICT DIRECTORY … OK',
     'OPEN CHANNEL READY'
+  ]
+}
+
+// Label for each org's interactive-feature tab.
+export const FEATURE_TAB = {
+  marines: 'ORDERS', citizen: 'REGISTRY', secret_police: 'CASE FILES',
+  spacers: 'ROUTES', criminal: 'MARKET', unaffiliated: 'DIRECTORY'
+}
+
+// Common reference material each org keeps on hand — a mix of setting lore and
+// genuinely useful general knowledge that group would rely on. {title, body}.
+export const FACTION_KNOWLEDGE = {
+  citizen: [
+    { title: 'Republic Common', body: 'The shared tongue of the Republic; every citizen is schooled in it. Carthage keeps its own dialects, being the largest outer metropolis.' },
+    { title: 'The Orion Compact', body: 'The body of interstellar law binding Republic worlds — the framework Institute Law & Philosophy scholars study and argue.' },
+    { title: 'The Scientific Method', body: 'Observe → question → hypothesize → predict → experiment → analyze → repeat. A hypothesis must be falsifiable; results must reproduce before they are accepted.' },
+    { title: 'Reasoning & Fallacies', body: 'Deductive reasoning guarantees a conclusion from true premises; inductive reasoning infers the probable. Watch for ad hominem, straw man, false dilemma, appeal to authority, and circular reasoning.' },
+    { title: 'Cybernetics Law', body: 'Simple enhancements are permitted; full-body replacement requires medical need or government approval. Unlicensed conversion is a Class-III offense.' }
+  ],
+  marines: [
+    { title: 'Chain of Command', body: 'Officers: Fleet Admiral → Admiral → Rear Admiral → Captain → Commander → Lt. Commander → Lieutenant → Fleet Cadet. Enlisted: MCPO of the Republic → MCPO → CPO → Squad Leader → Soldier 1st–3rd Class.' },
+    { title: 'Phonetic Alphabet', body: 'Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray Yankee Zulu.' },
+    { title: 'Combat First Aid — MARCH', body: 'Massive hemorrhage (stop the bleed), Airway (open/clear it), Respiration (seal chest wounds), Circulation (shock, pulse), Hypothermia (keep them warm). Treat in that order.' },
+    { title: 'Calrissian Threat Profile', body: 'Stony reptilians: extreme temperature range, survive vacuum ~5 min, moderate radiation resistance. But slow, with modest intellect — outmaneuver, don’t out-muscle.' },
+    { title: 'Warp Operations', body: 'The Fleet has no personal-warp of its own; large-mass warp units are loaned by the Spacers Guild. Guard the Navigator — lose them and the ship is stranded.' }
+  ],
+  secret_police: [
+    { title: 'Android Identification', body: 'Watch for flat affect under stress, latency in emotional response, and rehearsed empathy. Blade Runners are mandated to detain unregistered Nova-series units on sight.' },
+    { title: 'Surveillance & Counter-Surveillance', body: 'A tail works in teams and hands off; a surveillance-detection route uses time, distance, and natural funnels to force a follower to show themselves.' },
+    { title: 'Interview vs Interrogation', body: 'Establish a baseline in conversation first; deception often shows as deviation from that baseline, not any single "tell." Rapport yields more than pressure.' },
+    { title: 'Field Ciphers', body: 'Caesar shift: rotate each letter by a fixed number. Substitution: a fixed letter-for-letter key. Neither is secure against analysis — use only as a low-grade field expedient.' },
+    { title: 'Chain of Evidence', body: 'Document who handled what, when, and where — unbroken custody. An unlogged item is inadmissible before the Chief Inspector.' }
+  ],
+  spacers: [
+    { title: 'The Light-Year', body: 'The distance light travels in one year — about 9.46 trillion km. New Carthage lies ~14 light-years from Earth.' },
+    { title: 'Measuring the Sky — Parallax', body: 'A near star appears to shift against distant ones as the observer moves; the smaller the shift, the farther the star. The first rung of the distance ladder.' },
+    { title: 'Warp Mechanics', body: 'Spacers alone build and operate personal warp; generation ships carry humankind to the deep frontier when warp will not reach.' },
+    { title: 'Gravity & the Guild-born', body: 'Spacers are frail above 0.5g. Long dirtside postings require grav-compensation or they waste — plan berths and shore leave accordingly.' },
+    { title: 'The YZ-Ceti System', body: 'A red dwarf (Class M). The ringed gas giant Atlas hosts the terraform moon Gaea Prime, home to Carthage. Watch Atlas’ magnetosphere on approach.' }
+  ],
+  criminal: [
+    { title: 'The Undercity', body: 'Carthage was built atop a buried ancient city. Its tunnels are the Dark Stars’ highways — the surface world barely maps them.' },
+    { title: 'Opsec & Anonymity', body: 'Use burners and drop them. Never reuse a handle across jobs. Compartmentalize: nobody should know more than their piece. Assume every surface terminal is watched.' },
+    { title: 'Reading a Mark', body: 'Watch hands and exits, not faces. Routine is a weakness — a mark who does the same thing daily is already half-taken.' },
+    { title: 'Fences & Value', body: 'Hot goods sell for a fraction of face; warp-cells and Nova prototypes move fastest and draw the most heat. Price in the risk, not the sticker.' },
+    { title: 'The Code', body: 'Move what the Republic bans, never the Stars’ own. Don’t talk to BLACKFILE. Cross the Dark Stars and you disappear.' }
+  ],
+  unaffiliated: [
+    { title: 'Getting Around Carthage', body: 'Mag-lev rails radiate from the Spaceport’s space elevator like spokes, branching toward the outer districts. Central districts rise in towers; fringe districts sink into the undercity.' },
+    { title: 'The Ten Districts', body: 'Spaceport, Luxury, Pleasure, Robotics, Fleet Command HQ, Carthage Hills, Permaculture, Casino, Financial, and the Black-Market Outskirts. See the DIRECTORY tab.' },
+    { title: 'Common Courtesies', body: 'Republic Common is understood everywhere; a greeting and clear speech go far. Declare cybernetics at official checkpoints to avoid delays.' },
+    { title: 'Emergency Basics', body: 'Stay calm, know your nearest exit, and check for danger before helping others. For bleeding, apply firm direct pressure. Note the nearest med-monitor kiosk.' },
+    { title: 'Units & Time', body: 'The colony runs on metric and a standardized station clock synced to the quantum lattice. Distances beyond the system are quoted in light-years.' }
   ]
 }
 
