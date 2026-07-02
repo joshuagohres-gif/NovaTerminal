@@ -1,0 +1,117 @@
+/* ARIES — 70s retro-future, stark orange & white on near-black. Fonts (Orbitron,
+   Share Tech Mono) are already @font-face'd in styles.css and loaded in this
+   window too. Scoped under .aries / .aries-boot. */
+.aries, .aries-boot {
+  --o: #ff7a18;
+  --o-soft: #ff9d4d;
+  --paper: #f6efe4;
+  --ink: #0a0705;
+  --panel: #17100a;
+  --edge: rgba(255, 122, 24, 0.45);
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(120% 120% at 50% 30%, #150d06 0%, #0a0705 70%, #050302 100%);
+  color: var(--paper);
+  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  overflow: hidden;
+}
+
+/* scanline / CRT amber wash shared by boot + app */
+.aries-scanlines {
+  position: fixed; inset: 0; z-index: 5; pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,0.28) 3px, rgba(0,0,0,0) 4px),
+    radial-gradient(130% 130% at 50% 50%, rgba(255,122,24,0.05) 0%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.55) 100%);
+  animation: aries-flicker 6s infinite ease-in-out;
+}
+@keyframes aries-flicker { 0%,100% { opacity: 1; } 50% { opacity: 0.94; } }
+
+/* ---------- boot ---------- */
+.aries-boot { display: flex; flex-direction: column; justify-content: center; padding: 6vh 8vw; }
+.aries-boot-scr {
+  margin: 0; font-size: 14px; line-height: 1.55; color: var(--o-soft);
+  text-shadow: 0 0 8px rgba(255, 122, 24, 0.45); white-space: pre-wrap;
+}
+.aries-boot-scr .hdr { color: var(--paper); font-family: 'Orbitron', sans-serif; font-weight: 700; letter-spacing: 4px; font-size: 20px; }
+.aries-boot-scr .sub { color: var(--o); letter-spacing: 1px; }
+.aries-boot-scr .rule { color: rgba(255,122,24,0.5); }
+.aries-boot-scr .ok { color: var(--o-soft); }
+.aries-boot-scr .warn { color: #ffd7a1; }
+.aries-boot-scr .grant { color: var(--paper); font-weight: 700; letter-spacing: 2px; text-shadow: 0 0 12px rgba(255,122,24,0.8); }
+.aries-cursor { color: var(--o); animation: aries-blink 1s steps(1) infinite; }
+@keyframes aries-blink { 0%,50% { opacity: 1; } 50.01%,100% { opacity: 0; } }
+.aries-skip { position: fixed; bottom: 20px; left: 8vw; color: rgba(255,122,24,0.6); font-size: 12px; }
+
+/* ---------- app shell ---------- */
+.aries { display: flex; flex-direction: column; }
+.aries-head {
+  display: flex; align-items: center; gap: 16px;
+  padding: 12px 20px; border-bottom: 2px solid var(--o);
+  background: linear-gradient(180deg, rgba(255,122,24,0.14), rgba(255,122,24,0));
+}
+.aries-brand { font-family: 'Orbitron', sans-serif; font-weight: 700; letter-spacing: 3px; color: var(--o); font-size: 20px; }
+.aries-title { font-family: 'Orbitron', sans-serif; letter-spacing: 2px; color: var(--paper); font-size: 13px; }
+.aries-stamp { margin-left: auto; color: var(--ink); background: var(--o); font-weight: 700; font-size: 11px; letter-spacing: 1px; padding: 4px 10px; border-radius: 3px; }
+
+.aries-body { flex: 1; display: flex; min-height: 0; }
+
+/* roster */
+.aries-roster { width: 260px; border-right: 2px solid var(--edge); display: flex; flex-direction: column; min-height: 0; }
+.aries-roster-head { padding: 10px 14px; font-size: 11px; letter-spacing: 2px; color: var(--o); border-bottom: 1px solid var(--edge); }
+.aries-roster ul { list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex: 1; }
+.aries-roster li {
+  position: relative; padding: 9px 12px; margin-bottom: 4px; border-radius: 4px;
+  border: 1px solid transparent; cursor: pointer;
+}
+.aries-roster li:hover { border-color: var(--edge); }
+.aries-roster li.active { background: rgba(255,122,24,0.14); border-color: var(--o); }
+.rt-name { display: block; color: var(--paper); font-size: 13px; }
+.rt-sub { display: block; color: var(--o-soft); font-size: 11px; opacity: 0.8; }
+.rt-del { position: absolute; top: 8px; right: 8px; background: none; border: none; color: rgba(255,122,24,0.6); cursor: pointer; font-size: 15px; }
+.rt-del:hover { color: var(--o); }
+.rt-empty { color: rgba(246,239,228,0.4); font-size: 12px; cursor: default; }
+.aries-new {
+  margin: 8px; padding: 10px; font-family: inherit; font-size: 12px; letter-spacing: 1px;
+  color: var(--ink); background: var(--o); border: none; border-radius: 5px; font-weight: 700; cursor: pointer;
+}
+.aries-new:hover { background: var(--o-soft); }
+
+/* main */
+.aries-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.aries-tabs { display: flex; gap: 4px; padding: 12px 16px 0; }
+.aries-tabs button {
+  padding: 8px 14px; font-family: inherit; font-size: 12px; letter-spacing: 1px;
+  color: var(--o-soft); background: transparent; border: 1px solid var(--edge); border-bottom: none;
+  border-radius: 6px 6px 0 0; cursor: pointer;
+}
+.aries-tabs button.on { color: var(--ink); background: var(--o); border-color: var(--o); }
+
+.aries-form { padding: 18px 20px; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; align-content: start; }
+.fld { display: flex; flex-direction: column; gap: 5px; }
+.fld.sm { max-width: 140px; }
+.fld.wide { grid-column: 1 / -1; }
+.fld label { font-size: 11px; letter-spacing: 1.5px; color: var(--o); }
+.fld input, .fld textarea {
+  font-family: inherit; font-size: 13px; color: var(--paper);
+  background: rgba(0,0,0,0.4); border: 1px solid var(--edge); border-radius: 5px; padding: 8px 10px; outline: none; resize: vertical;
+}
+.fld input:focus, .fld textarea:focus { border-color: var(--o); box-shadow: 0 0 0 1px var(--o); }
+
+.aries-scores { grid-column: 1 / -1; margin-top: 4px; }
+.scores-head { font-size: 11px; letter-spacing: 1.5px; color: var(--o); margin-bottom: 8px; }
+.scores-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.score { border: 1px solid var(--edge); border-radius: 6px; padding: 8px; text-align: center; }
+.score-k { font-family: 'Orbitron', sans-serif; font-size: 12px; letter-spacing: 1px; color: var(--o); }
+.score input { width: 100%; text-align: center; font-family: inherit; font-size: 18px; color: var(--paper); background: transparent; border: none; outline: none; margin: 4px 0; }
+.score-mod { font-size: 12px; color: var(--o-soft); }
+
+/* briefing + empty */
+.aries-briefing { padding: 22px; overflow-y: auto; }
+.aries-briefing h3 { font-family: 'Orbitron', sans-serif; letter-spacing: 2px; color: var(--o); margin: 0 0 12px; }
+.classified { color: #ffd7a1; letter-spacing: 3px; }
+.briefing-stub { list-style: none; padding: 0; margin-top: 16px; line-height: 2; color: var(--paper); }
+.aries-empty { display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; height: 100%; }
+.aries-empty p { font-family: 'Orbitron', sans-serif; letter-spacing: 2px; color: var(--o); }
+.dim { color: rgba(246,239,228,0.5); }
+
+.aries-foot { display: flex; justify-content: space-between; padding: 8px 20px; border-top: 2px solid var(--edge); font-size: 11px; color: var(--o-soft); letter-spacing: 1px; }

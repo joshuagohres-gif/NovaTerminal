@@ -114,6 +114,34 @@ function createWindow() {
   else win.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
+// The hidden "ARIES" D&D window — a separate BrowserWindow loading the same
+// bundle at #codex. Reused/focused if already open.
+let codexWin = null
+function openCodex() {
+  if (codexWin && !codexWin.isDestroyed()) { codexWin.focus(); return }
+  codexWin = new BrowserWindow({
+    width: 1060,
+    height: 740,
+    minWidth: 820,
+    minHeight: 560,
+    backgroundColor: '#0a0603',
+    title: 'ARIES SYSTEM',
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false
+    }
+  })
+  codexWin.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) electronShell.openExternal(url)
+    return { action: 'deny' }
+  })
+  if (isDev) codexWin.loadURL(process.env.ELECTRON_RENDERER_URL + '#codex')
+  else codexWin.loadFile(join(__dirname, '../renderer/index.html'), { hash: 'codex' })
+  codexWin.on('closed', () => { codexWin = null })
+}
+
 // --- Terminals: one PTY per tab, piped to xterm.js in the renderer ---
 function spawnPty(id, opts) {
   let { file, args, env } = buildSpawn(opts, {
@@ -204,6 +232,22 @@ ipcMain.handle('git:info', (_e, dir) => {
       })
     })
   })
+})
+
+// --- D&D "ARIES" Codex: open the hidden window + persist the traveler roster ---
+ipcMain.handle('codex:open', () => { openCodex() })
+const codexPath = () => join(app.getPath('userData'), 'aries-travelers.json')
+ipcMain.handle('codex:list', () => {
+  try { const r = JSON.parse(readFileSync(codexPath(), 'utf8')); return Array.isArray(r) ? r : [] } catch { return [] }
+})
+ipcMain.handle('codex:save', (_e, list) => {
+  try {
+    if (!Array.isArray(list)) return false
+    const s = JSON.stringify(list)
+    if (s.length > 1024 * 1024) return false
+    writeFileSync(codexPath(), s)
+    return true
+  } catch { return false }
 })
 
 // --- Clipboard bridge (copy-on-select / right-click paste) ---

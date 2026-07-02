@@ -111,6 +111,12 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       if (m) { try { cbRef.current.onCwd?.(id, decodeURIComponent(m[1])) } catch { /* bad path */ } }
       return true
     })
+    // Private OSC emitted by the `aries system start` shell command → open the
+    // hidden D&D Codex window.
+    const oscCodex = term.parser.registerOscHandler(1338, () => {
+      try { window.nova.codex.open() } catch { /* codex unavailable */ }
+      return true
+    })
 
     // ----- cursor trail overlay (canvas 2D, no WebGL) -----
     const ctx = canvas.getContext('2d')
@@ -234,6 +240,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       offInput.dispose()
       oscInt.dispose()
       oscCwd.dispose()
+      oscCodex.dispose()
       offSel.dispose()
       host.removeEventListener('contextmenu', onContext)
       searchAddons.delete(id)

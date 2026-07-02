@@ -31,6 +31,12 @@ describe('integration scripts emit the OSC markers', () => {
     expect(ZSH_RC).toContain('add-zsh-hook preexec')
     expect(ZSH_RC).toContain('133;D')
   })
+  it('both shells define the hidden `aries` command emitting OSC 1338', () => {
+    expect(BASH_RC).toContain('aries()')
+    expect(BASH_RC).toContain(']1338;')
+    expect(ZSH_RC).toContain('aries()')
+    expect(ZSH_RC).toContain(']1338;')
+  })
 })
 
 describe('buildIntegration', () => {

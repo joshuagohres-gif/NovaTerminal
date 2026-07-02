@@ -46,6 +46,11 @@ export const BASH_RC = [
   'trap "__nova_preexec" DEBUG',
   'case "$PROMPT_COMMAND" in *__nova_precmd*) :;; *) PROMPT_COMMAND="__nova_precmd${PROMPT_COMMAND:+;$PROMPT_COMMAND}";; esac',
   'PS1="\\[\\033]133;B\\007\\]$PS1"',
+  '# Hidden game hook: `aries system start` opens the ARIES D&D window.',
+  'aries() {',
+  '  if [ "$1" = system ] && [ "$2" = start ]; then printf "\\033]1338;aries\\007"; echo "ARIES SYSTEM :: establishing secure link…";',
+  '  else echo "aries: unknown command (try: aries system start)"; fi',
+  '}',
   ''
 ].join('\n')
 
@@ -61,6 +66,11 @@ export const ZSH_RC = [
   'add-zsh-hook preexec __nova_preexec 2>/dev/null',
   'setopt prompt_subst 2>/dev/null',
   'PS1="%{$(printf \'\\033]133;B\\007\')%}$PS1"',
+  '# Hidden game hook: `aries system start` opens the ARIES D&D window.',
+  'aries() {',
+  '  if [ "$1" = system ] && [ "$2" = start ]; then printf "\\033]1338;aries\\007"; echo "ARIES SYSTEM :: establishing secure link…";',
+  '  else echo "aries: unknown command (try: aries system start)"; fi',
+  '}',
   ''
 ].join('\n')
 
