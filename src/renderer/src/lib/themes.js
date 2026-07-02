@@ -78,21 +78,68 @@ export const THEMES = [
 
 export const DEFAULT_THEME = 'golden'
 
-export function getTheme(id) {
-  return THEMES.find((t) => t.id === id) || THEMES[0]
+// Custom (user-authored) themes are passed alongside the built-ins.
+export function getTheme(id, custom = []) {
+  return custom.find((t) => t.id === id) || THEMES.find((t) => t.id === id) || THEMES[0]
 }
 
 // Parse an "r, g, b" string into [r,g,b] numbers for canvas fillStyle.
-export function accentArray(id) {
-  return getTheme(id).accentRgb.split(',').map((n) => Number(n.trim()))
+export function accentArray(id, custom = []) {
+  return getTheme(id, custom).accentRgb.split(',').map((n) => Number(n.trim()))
 }
 
 // Apply a theme's CSS variables to :root. Called on load and whenever the
 // theme changes.
-export function applyTheme(id) {
-  const t = getTheme(id)
+export function applyTheme(id, custom = []) {
+  const t = getTheme(id, custom)
   const root = document.documentElement
   for (const [k, v] of Object.entries(t.vars)) root.style.setProperty(k, v)
   root.style.setProperty('--accent-rgb', t.accentRgb)
   return t
+}
+
+// ---- custom-theme construction (the settings-panel theme editor) ----
+
+export function hexToRgbArr(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim())
+  if (!m) return null
+  const n = parseInt(m[1], 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+const clamp255 = (n) => Math.max(0, Math.min(255, Math.round(n)))
+const toHex = (rgb) => '#' + rgb.map((c) => clamp255(c).toString(16).padStart(2, '0')).join('')
+// Linear mix of two hex colors: 0 → a, 1 → b.
+export function mixHex(a, b, t) {
+  const A = hexToRgbArr(a) || [0, 0, 0]
+  const B = hexToRgbArr(b) || [0, 0, 0]
+  return toHex(A.map((c, i) => c + (B[i] - c) * t))
+}
+
+// Build a full theme from four base colors. Derived vars follow the same
+// relationships the built-ins use, so every REQUIRED_VAR is always defined.
+export function makeCustomTheme(id, label, base) {
+  const bg = hexToRgbArr(base.bg) ? base.bg : '#07060a'
+  const fg = hexToRgbArr(base.fg) ? base.fg : '#f0e6d0'
+  const accent = hexToRgbArr(base.accent) ? base.accent : '#f2ce8a'
+  const onAccent = hexToRgbArr(base.onAccent) ? base.onAccent : '#08111d'
+  const [ar, ag, ab] = hexToRgbArr(accent)
+  const [br, bgr, bb] = hexToRgbArr(mixHex(bg, accent, 0.08))
+  return {
+    id,
+    label,
+    swatch: accent,
+    accentRgb: `${ar}, ${ag}, ${ab}`,
+    base: { bg, fg, accent, onAccent },
+    vars: {
+      '--bg': bg,
+      '--panel': `rgba(${br}, ${bgr}, ${bb}, 0.66)`,
+      '--panel-edge': `rgba(${ar}, ${ag}, ${ab}, 0.22)`,
+      '--fg': fg,
+      '--muted': mixHex(fg, bg, 0.45),
+      '--accent': accent,
+      '--accent-dim': mixHex(accent, '#000000', 0.45),
+      '--on-accent': onAccent
+    },
+    xterm: { foreground: fg, cursor: accent, cursorAccent: onAccent, selectionBackground: mixHex(accent, bg, 0.65) }
+  }
 }

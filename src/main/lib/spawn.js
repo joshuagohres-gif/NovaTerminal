@@ -27,6 +27,12 @@ export function buildSpawn(opts = {}, { shell = '/bin/bash', baseEnv = {} } = {}
     env.CLAUDE_CONFIG_DIR = resolveProfile(opts.account).dir
     file = shell
     args = ['-lc', 'claude; exec "${SHELL:-/bin/bash}"']
+  } else if (opts && opts.kind === 'custom' && typeof opts.cmd === 'string' && opts.cmd.trim() && opts.cmd.length < 512) {
+    // Launch profiles: the command string is USER-AUTHORED config (saved via
+    // the sanitized settings store) — the same trust level as typing it into
+    // the shell. It runs, then hands off to an interactive shell.
+    file = shell
+    args = ['-lc', opts.cmd + '\nexec "${SHELL:-/bin/bash}"']
   }
 
   return { file, args, env }

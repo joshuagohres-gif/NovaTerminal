@@ -21,7 +21,7 @@ const uid = () =>
 // Each tab can hold multiple terminal panes (split view). The first pane reuses
 // the tab id as its PTY id; extra panes get fresh ids.
 function defaultLayout(tab) {
-  return { dir: 'row', panes: [{ id: tab.id, kind: tab.kind, account: tab.account, cwd: tab.cwd }], activePane: tab.id }
+  return { dir: 'row', panes: [{ id: tab.id, kind: tab.kind, account: tab.account, cwd: tab.cwd, cmd: tab.cmd }], activePane: tab.id }
 }
 
 export default function App() {
@@ -66,6 +66,11 @@ export default function App() {
   const [pasteReq, setPasteReq] = useState(null) // {paneId, text}
   const [broadcastTabs, setBroadcastTabs] = useState(() => new Set())
   const [clipHist, setClipHist] = useState([])
+  const [fontFamily, setFontFamily] = useState('')
+  const [bgInterval, setBgInterval] = useState(12)
+  const [bgShuffle, setBgShuffle] = useState(false)
+  const [customThemes, setCustomThemes] = useState([])
+  const [launchProfiles, setLaunchProfiles] = useState([])
   const [onBattery, setOnBattery] = useState(false)
   const [janky, setJanky] = useState(false)
   const [welcomeOpen, setWelcomeOpen] = useState(false)
@@ -84,7 +89,11 @@ export default function App() {
   const bgList = bgMode === 'video' ? VIDEO_BACKGROUNDS : IMAGE_BACKGROUNDS
   const bg = bgList[bgIndex % (bgList.length || 1)]
   const hasVideos = VIDEO_BACKGROUNDS.length > 0
-  const accent = accentArray(theme)
+  const allThemes = useMemo(() => [...THEMES, ...customThemes], [customThemes])
+  // A tab can override the global theme; the override applies while it's active.
+  const activeTab = tabs.find((t) => t.id === activeId)
+  const effTheme = activeTab?.theme || theme
+  const accent = accentArray(effTheme, customThemes)
   const motionReduced = reduceMotion || osReduce.current
   // Performance mode suppresses the expensive cosmetics (video decode, trail,
   // sparks, CRT) without touching functionality. AUTO watches battery + jank.
@@ -163,8 +172,8 @@ export default function App() {
     }
   }, [perfMode])
 
-  // Apply the theme's CSS variables whenever it changes.
-  useEffect(() => { applyTheme(theme) }, [theme])
+  // Apply the effective theme's CSS variables (global or per-tab override).
+  useEffect(() => { applyTheme(effTheme, customThemes) }, [effTheme, customThemes])
 
   // Refresh the mirrored active-pane info when the active tab/pane changes.
   useEffect(() => { setActiveInfo(paneInfoRef.current[activePaneId()] || {}) }, [activeId, layout])
@@ -194,10 +203,10 @@ export default function App() {
     const liveCwd = (id, fallback) => paneInfoRef.current[id]?.cwd || fallback
     const snap = {
       activeId,
-      tabs: tabs.map((t) => ({ id: t.id, title: t.title, kind: t.kind, account: t.account, customTitle: t.customTitle, cwd: liveCwd(t.id, t.cwd) })),
+      tabs: tabs.map((t) => ({ id: t.id, title: t.title, kind: t.kind, account: t.account, customTitle: t.customTitle, cwd: liveCwd(t.id, t.cwd), cmd: t.cmd, theme: t.theme })),
       layout: Object.fromEntries(Object.entries(layout).map(([k, l]) => [k, {
         dir: l.dir, activePane: l.activePane, sizes: l.sizes,
-        panes: l.panes.map((p) => ({ id: p.id, kind: p.kind, account: p.account, cwd: liveCwd(p.id, p.cwd) }))
+        panes: l.panes.map((p) => ({ id: p.id, kind: p.kind, account: p.account, cwd: liveCwd(p.id, p.cwd), cmd: p.cmd }))
       }]))
     }
     const t = setTimeout(() => window.nova.session.set(snap), 400)
@@ -227,6 +236,11 @@ export default function App() {
       setNotifySecs(s.notifySecs)
       setHistoryLog(s.historyLog)
       setSafePaste(s.safePaste)
+      setFontFamily(s.fontFamily)
+      setBgInterval(s.bgInterval)
+      setBgShuffle(s.bgShuffle)
+      setCustomThemes(Array.isArray(s.customThemes) ? s.customThemes : [])
+      setLaunchProfiles(Array.isArray(s.launchProfiles) ? s.launchProfiles : [])
       if (!s.seenWelcome) setWelcomeOpen(true)
       // Skip the boot animation if disabled or motion is reduced (setting or OS).
       if (s.bootAnim === false || s.reduceMotion || osReduce.current) setBooting(false)
@@ -242,19 +256,32 @@ export default function App() {
       bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
       bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
       pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer, cmdBlocks, notifySecs,
-      historyLog, safePaste
+      historyLog, safePaste, fontFamily, bgInterval, bgShuffle, customThemes, launchProfiles
     }), 300)
     return () => clearTimeout(t)
   }, [bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
       bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
       pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer, cmdBlocks, notifySecs,
-      historyLog, safePaste])
+      historyLog, safePaste, fontFamily, bgInterval, bgShuffle, customThemes, launchProfiles])
   useEffect(() => window.nova.pty.onExit(({ id }) => onPaneExit(id)), [])
   useEffect(() => {
     if (!autoBg || bgList.length < 2) return
-    const t = setInterval(() => setBgIndex((i) => (i + 1) % bgList.length), 12000)
+    const step = () => setBgIndex((i) => {
+      if (!bgShuffle) return (i + 1) % bgList.length
+      let n = i
+      while (n === i) n = Math.floor(Math.random() * bgList.length)
+      return n
+    })
+    const t = setInterval(step, Math.max(3, bgInterval) * 1000)
     return () => clearInterval(t)
-  }, [autoBg, bgMode, bgList.length])
+  }, [autoBg, bgMode, bgList.length, bgInterval, bgShuffle])
+
+  function addProfileTab(p) {
+    const tab = { id: uid(), title: p.name, kind: 'custom', cmd: p.cmd, cwd: p.cwd || paneInfoRef.current[activePaneId()]?.cwd, theme: p.theme || undefined }
+    setTabs((t) => [...t, tab])
+    setActiveId(tab.id)
+    setNewOpen(false)
+  }
 
   function addTab(kind, account) {
     const tab = createTab(uid(), kind, account, profiles)
@@ -405,7 +432,10 @@ export default function App() {
       { id: 'toggle-crt', title: 'Toggle CRT / scanlines', hint: 'effect', run: () => setCrt((v) => !v) },
       { id: 'toggle-trail', title: 'Toggle cursor trail', hint: 'effect', run: () => setCursorFx((v) => !v) },
       { id: 'toggle-power', title: 'Toggle power mode', hint: 'effect', run: () => setPowerMode((v) => !v) },
-      ...THEMES.map((t) => ({ id: 'theme-' + t.id, title: 'Theme: ' + t.label, hint: 'theme', run: () => setTheme(t.id) })),
+      ...allThemes.map((t) => ({ id: 'theme-' + t.id, title: 'Theme: ' + t.label, hint: 'theme', run: () => setTheme(t.id) })),
+      ...allThemes.map((t) => ({ id: 'tabtheme-' + t.id, title: 'Tab theme: ' + t.label, hint: 'this tab only', run: () => setTabs((ts) => ts.map((x) => (x.id === activeRef.current ? { ...x, theme: t.id } : x))) })),
+      { id: 'tabtheme-clear', title: 'Tab theme: follow global', hint: 'this tab only', run: () => setTabs((ts) => ts.map((x) => (x.id === activeRef.current ? { ...x, theme: undefined } : x))) },
+      ...launchProfiles.map((p) => ({ id: 'launch-' + p.id, title: 'New tab · ' + p.name, hint: 'profile', run: () => addProfileTab(p) })),
       { id: 'toggle-hum', title: 'Toggle ambient hum', hint: 'audio', run: () => setAudio((v) => !v) },
       { id: 'toggle-music', title: 'Toggle sci-fi music', hint: 'audio', run: () => setMusic((v) => !v) },
       ...(MUSIC_TRACKS.length > 1 ? [{ id: 'music-next', title: 'Next music track', hint: 'audio', run: () => setMusicTrack((t) => (t + 1) % MUSIC_TRACKS.length) }] : []),
@@ -417,7 +447,7 @@ export default function App() {
       { id: 'settings', title: 'Open settings…', hint: 'settings', run: () => setSettingsOpen(true) }
     ]
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profiles, bgMode, hasVideos, clipHist])
+  }, [profiles, bgMode, hasVideos, clipHist, allThemes, launchProfiles])
 
   return (
     <div className={'app' + (fxCrt ? ' crt' : '') + (motionReduced ? ' reduce-motion' : '')}>
@@ -496,6 +526,9 @@ export default function App() {
                     {profiles.map((p) => (
                       <li key={p.id} onClick={() => addTab('claude', p.id)}>Claude · {p.label}</li>
                     ))}
+                    {launchProfiles.map((p) => (
+                      <li key={p.id} onClick={() => addProfileTab(p)}>▶ {p.name}</li>
+                    ))}
                   </ul>
                 </>
               )}
@@ -528,11 +561,12 @@ export default function App() {
                           id={pane.id}
                           active={t.id === activeId}
                           focused={t.id === activeId && pane.id === l.activePane}
-                          opts={{ kind: pane.kind, account: pane.account, cwd: pane.cwd }}
+                          opts={{ kind: pane.kind, account: pane.account, cwd: pane.cwd, cmd: pane.cmd }}
                           cursorFx={fxCursor}
                           accent={accent}
                           powerMode={fxPower}
                           fontSize={fontSize}
+                          fontFamily={fontFamily}
                           reduceMotion={motionReduced}
                           autosuggest={autosuggest}
                           cmdColors={cmdColors}
@@ -566,7 +600,7 @@ export default function App() {
         </section>
       </div>
 
-      <StatusBar info={activeInfo} themeId={theme} perfActive={perfActive} />
+      <StatusBar info={activeInfo} themeId={effTheme} customThemes={customThemes} perfActive={perfActive} />
 
       {fxCrt && <div className="crt-overlay" />}
 
@@ -604,7 +638,9 @@ export default function App() {
           pauseBgOnBlur, setPauseBgOnBlur, perfMode, setPerfMode, perfActive,
           scrollback, setScrollback, parkTabs, setParkTabs,
           renderer, setRenderer, cmdBlocks, setCmdBlocks, notifySecs, setNotifySecs,
-          historyLog, setHistoryLog, safePaste, setSafePaste
+          historyLog, setHistoryLog, safePaste, setSafePaste,
+          fontFamily, setFontFamily, bgInterval, setBgInterval, bgShuffle, setBgShuffle,
+          customThemes, setCustomThemes, launchProfiles, setLaunchProfiles
         }}
       />
 

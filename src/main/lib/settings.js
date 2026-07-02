@@ -84,7 +84,23 @@ const COMPLEX = {
       for (const [k, val] of Object.entries(t.vars)) {
         if (/^--[a-z-]{1,32}$/.test(k) && str(val, 64)) vars[k] = val
       }
-      out.push({ id: t.id, label: t.label, swatch: t.swatch, accentRgb: t.accentRgb, vars })
+      const clean = { id: t.id, label: t.label, swatch: t.swatch, accentRgb: t.accentRgb, vars }
+      // Editor base colors (4 hex strings) — kept so themes stay re-editable.
+      if (t.base && typeof t.base === 'object') {
+        const base = {}
+        for (const bk of ['bg', 'fg', 'accent', 'onAccent']) {
+          if (str(t.base[bk], 16)) base[bk] = t.base[bk]
+        }
+        clean.base = base
+      }
+      if (t.xterm && typeof t.xterm === 'object') {
+        const xt = {}
+        for (const xk of ['foreground', 'cursor', 'cursorAccent', 'selectionBackground']) {
+          if (str(t.xterm[xk], 32)) xt[xk] = t.xterm[xk]
+        }
+        clean.xterm = xt
+      }
+      out.push(clean)
     }
     return out
   },

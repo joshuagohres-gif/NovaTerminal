@@ -42,3 +42,42 @@ describe('themes', () => {
     expect(getTheme('matrix').id).toBe('matrix')
   })
 })
+
+// ---- custom themes ----
+import { makeCustomTheme, mixHex, hexToRgbArr } from './themes'
+import { getTheme as getThemeC, accentArray as accentArrayC } from './themes'
+
+describe('custom themes', () => {
+  const custom = makeCustomTheme('night', 'Night Ops', { bg: '#000010', fg: '#e0e0ff', accent: '#4488ff', onAccent: '#ffffff' })
+
+  it('hexToRgbArr parses and rejects', () => {
+    expect(hexToRgbArr('#4488ff')).toEqual([68, 136, 255])
+    expect(hexToRgbArr('4488ff')).toEqual([68, 136, 255])
+    expect(hexToRgbArr('#fff')).toBe(null)
+    expect(hexToRgbArr('nope')).toBe(null)
+  })
+
+  it('mixHex interpolates', () => {
+    expect(mixHex('#000000', '#ffffff', 0)).toBe('#000000')
+    expect(mixHex('#000000', '#ffffff', 1)).toBe('#ffffff')
+    expect(mixHex('#000000', '#ffffff', 0.5)).toBe('#808080')
+  })
+
+  it('makeCustomTheme defines every required var + xterm block', () => {
+    for (const v of REQUIRED_VARS) expect(custom.vars[v], v).toBeTruthy()
+    expect(custom.accentRgb).toBe('68, 136, 255')
+    expect(custom.base.bg).toBe('#000010')
+    expect(custom.xterm.cursor).toBe('#4488ff')
+  })
+
+  it('falls back to safe colors on bad input', () => {
+    const t = makeCustomTheme('x', 'X', { bg: 'junk', fg: null, accent: undefined, onAccent: 7 })
+    for (const v of REQUIRED_VARS) expect(t.vars[v], v).toBeTruthy()
+  })
+
+  it('getTheme/accentArray search custom list first', () => {
+    expect(getThemeC('night', [custom]).label).toBe('Night Ops')
+    expect(accentArrayC('night', [custom])).toEqual([68, 136, 255])
+    expect(getThemeC('night', []).id).toBe('golden') // unknown → default
+  })
+})

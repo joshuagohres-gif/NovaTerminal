@@ -15,7 +15,7 @@ const DEFAULT_ACCENT = [242, 206, 138]
 const PARK_AFTER_MS = 10 * 60 * 1000 // hidden this long → dispose the view (PTY lives on)
 const PARK_BUF_MAX = 512 * 1024 // output retained while parked
 
-export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, cmdColors, scrollback, parkTabs, renderer, cmdBlocks, safePaste, peers, onCwd, onCmdStart, onCmdEnd, onPrompt, onAskPaste }) {
+export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, cmdColors, scrollback, parkTabs, renderer, cmdBlocks, safePaste, peers, fontFamily, onCwd, onCmdStart, onCmdEnd, onPrompt, onAskPaste }) {
   const hostRef = useRef(null)
   const canvasRef = useRef(null)
   const termRef = useRef(null)
@@ -40,6 +40,9 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
   sbRef.current = scrollback
   const blocksOnRef = useRef(cmdBlocks)
   blocksOnRef.current = cmdBlocks
+  const famRef = useRef(fontFamily)
+  famRef.current = fontFamily
+  const famStack = (f) => (f && f.trim() ? `"${f.trim()}", "Share Tech Mono", monospace` : '"Share Tech Mono", "JetBrains Mono", monospace')
   const fxRef = useRef(cursorFx)
   fxRef.current = cursorFx
   const pmRef = useRef(powerMode)
@@ -85,7 +88,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     const host = hostRef.current
     const canvas = canvasRef.current
     const term = new Terminal({
-      fontFamily: '"Share Tech Mono", "JetBrains Mono", monospace',
+      fontFamily: famStack(famRef.current),
       fontSize: fontSize || 13,
       cursorBlink: true,
       allowTransparency: true,
@@ -585,6 +588,15 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     const term = termRef.current
     if (term && scrollback) term.options.scrollback = scrollback
   }, [scrollback])
+
+  // Live font-family changes from the settings picker.
+  useEffect(() => {
+    const term = termRef.current
+    if (!term) return
+    term.options.fontFamily = famStack(fontFamily)
+    requestAnimationFrame(() => fitFnRef.current?.())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fontFamily])
 
   useEffect(() => {
     if (!active) return

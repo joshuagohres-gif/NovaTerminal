@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
-import { THEMES } from '../lib/themes'
+import { THEMES, makeCustomTheme } from '../lib/themes'
 import { MUSIC_TRACKS } from './AudioLayer'
+
+const FONT_SUGGESTIONS = ['JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Ubuntu Mono', 'DejaVu Sans Mono', 'Hack', 'Source Code Pro']
+const uid = () => globalThis.crypto?.randomUUID?.() || 'p-' + Date.now() + '-' + Math.floor(Math.random() * 1e6)
 
 function Toggle({ label, hint, on, onChange }) {
   return (
@@ -51,7 +54,7 @@ export default function SettingsPanel({ open, onClose, prefs }) {
           <section className="set-section">
             <h4>Theme</h4>
             <div className="swatches">
-              {THEMES.map((t) => (
+              {[...THEMES, ...prefs.customThemes].map((t) => (
                 <button
                   key={t.id}
                   className={'swatch' + (prefs.theme === t.id ? ' active' : '')}
@@ -63,6 +66,39 @@ export default function SettingsPanel({ open, onClose, prefs }) {
                 </button>
               ))}
             </div>
+            {prefs.customThemes.map((t) => (
+              <div className="set-row theme-edit" key={t.id}>
+                <div className="set-label">{t.label}</div>
+                <div className="theme-colors">
+                  {['bg', 'fg', 'accent', 'onAccent'].map((k) => (
+                    <input
+                      key={k}
+                      type="color"
+                      title={k}
+                      value={(t.base && t.base[k]) || '#000000'}
+                      onChange={(e) => {
+                        const base = { ...(t.base || {}), [k]: e.target.value }
+                        const next = makeCustomTheme(t.id, t.label, base)
+                        prefs.setCustomThemes(prefs.customThemes.map((x) => (x.id === t.id ? next : x)))
+                      }}
+                    />
+                  ))}
+                  <button className="btn sm" onClick={() => {
+                    prefs.setCustomThemes(prefs.customThemes.filter((x) => x.id !== t.id))
+                    if (prefs.theme === t.id) prefs.setTheme('golden')
+                  }}>✕</button>
+                </div>
+              </div>
+            ))}
+            <div className="set-row">
+              <div className="set-label">Custom themes <span className="set-hint">start from four colors, tweak live</span></div>
+              <button className="btn" onClick={() => {
+                const n = prefs.customThemes.length + 1
+                const t = makeCustomTheme('custom-' + uid().slice(0, 8), 'Custom ' + n, { bg: '#07060a', fg: '#f0e6d0', accent: '#f2ce8a', onAccent: '#08111d' })
+                prefs.setCustomThemes([...prefs.customThemes, t])
+                prefs.setTheme(t.id)
+              }}>＋ New theme</button>
+            </div>
           </section>
 
           <section className="set-section">
@@ -71,6 +107,19 @@ export default function SettingsPanel({ open, onClose, prefs }) {
               <div className="set-label">Background opacity</div>
               <input type="range" min="0.15" max="1" step="0.05"
                 value={prefs.bgOpacity} onChange={(e) => prefs.setBgOpacity(Number(e.target.value))} />
+            </div>
+            <div className="set-row">
+              <div className="set-label">Terminal font <span className="set-hint">any installed monospace · blank = default</span></div>
+              <input
+                className="set-text"
+                list="nova-fonts"
+                placeholder="Share Tech Mono (default)"
+                value={prefs.fontFamily}
+                onChange={(e) => prefs.setFontFamily(e.target.value)}
+              />
+              <datalist id="nova-fonts">
+                {FONT_SUGGESTIONS.map((f) => <option key={f} value={f} />)}
+              </datalist>
             </div>
             <div className="set-row">
               <div className="set-label">Font size <span className="set-hint">Ctrl +/−/0</span></div>
@@ -90,6 +139,16 @@ export default function SettingsPanel({ open, onClose, prefs }) {
             <Toggle label="Boot animation" on={prefs.bootAnim} onChange={prefs.setBootAnim} />
             <Toggle label="Reduce motion" hint="soften boot / CRT / particles / transitions" on={prefs.reduceMotion} onChange={prefs.setReduceMotion} />
             <Toggle label="Auto-cycle backgrounds" on={prefs.autoBg} onChange={prefs.setAutoBg} />
+            {prefs.autoBg && (
+              <>
+                <div className="set-row">
+                  <div className="set-label">Cycle every <span className="set-hint">{prefs.bgInterval}s</span></div>
+                  <input type="range" min="3" max="300" step="1"
+                    value={prefs.bgInterval} onChange={(e) => prefs.setBgInterval(Number(e.target.value))} />
+                </div>
+                <Toggle label="Shuffle backgrounds" hint="random pick instead of next-in-order" on={prefs.bgShuffle} onChange={prefs.setBgShuffle} />
+              </>
+            )}
             <Toggle label="Shell integration" hint="cwd / exit-code / timing markers · applies to new tabs" on={prefs.shellIntegration} onChange={prefs.setShellIntegration} />
             <Toggle label="Finished-command alerts" hint="notify + chime when a long command ends unfocused" on={prefs.notifyDone} onChange={prefs.setNotifyDone} />
             <Toggle label="Autosuggest" hint="dim history suggestion · accept with →" on={prefs.autosuggest} onChange={prefs.setAutosuggest} />
@@ -145,6 +204,28 @@ export default function SettingsPanel({ open, onClose, prefs }) {
               <div className="set-label">Volume</div>
               <input type="range" min="0" max="1" step="0.05"
                 value={prefs.audioVolume} onChange={(e) => prefs.setAudioVolume(Number(e.target.value))} />
+            </div>
+          </section>
+
+          <section className="set-section">
+            <h4>Launch profiles</h4>
+            {prefs.launchProfiles.length === 0 && (
+              <div className="set-hint">Named tab launchers: a command to run (then hand off to your shell), an optional directory and theme. They appear in the ＋ menu and the palette.</div>
+            )}
+            {prefs.launchProfiles.map((lp) => (
+              <div className="lp-row" key={lp.id}>
+                <input className="set-text" placeholder="Name" value={lp.name}
+                  onChange={(e) => prefs.setLaunchProfiles(prefs.launchProfiles.map((x) => (x.id === lp.id ? { ...x, name: e.target.value } : x)))} />
+                <input className="set-text grow" placeholder="Command (e.g. npm run dev)" value={lp.cmd || ''}
+                  onChange={(e) => prefs.setLaunchProfiles(prefs.launchProfiles.map((x) => (x.id === lp.id ? { ...x, cmd: e.target.value } : x)))} />
+                <input className="set-text grow" placeholder="Directory (optional)" value={lp.cwd || ''}
+                  onChange={(e) => prefs.setLaunchProfiles(prefs.launchProfiles.map((x) => (x.id === lp.id ? { ...x, cwd: e.target.value } : x)))} />
+                <button className="btn sm" onClick={() => prefs.setLaunchProfiles(prefs.launchProfiles.filter((x) => x.id !== lp.id))}>✕</button>
+              </div>
+            ))}
+            <div className="set-row">
+              <div className="set-label" />
+              <button className="btn" onClick={() => prefs.setLaunchProfiles([...prefs.launchProfiles, { id: uid(), name: 'Profile ' + (prefs.launchProfiles.length + 1), cmd: '' }])}>＋ New profile</button>
             </div>
           </section>
 
