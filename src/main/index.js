@@ -117,7 +117,8 @@ function createWindow() {
 // The hidden "ARIES" D&D window — a separate BrowserWindow loading the same
 // bundle at #codex. Reused/focused if already open.
 let codexWin = null
-function openCodex() {
+function openCodex(mode) {
+  const hash = mode === 'admin' ? 'codex-admin' : 'codex'
   if (codexWin && !codexWin.isDestroyed()) { codexWin.focus(); return }
   codexWin = new BrowserWindow({
     width: 1060,
@@ -137,8 +138,8 @@ function openCodex() {
     if (/^https?:\/\//.test(url)) electronShell.openExternal(url)
     return { action: 'deny' }
   })
-  if (isDev) codexWin.loadURL(process.env.ELECTRON_RENDERER_URL + '#codex')
-  else codexWin.loadFile(join(__dirname, '../renderer/index.html'), { hash: 'codex' })
+  if (isDev) codexWin.loadURL(process.env.ELECTRON_RENDERER_URL + '#' + hash)
+  else codexWin.loadFile(join(__dirname, '../renderer/index.html'), { hash })
   codexWin.on('closed', () => { codexWin = null })
 }
 
@@ -235,7 +236,7 @@ ipcMain.handle('git:info', (_e, dir) => {
 })
 
 // --- D&D "ARIES" Codex: open the hidden window + persist the traveler roster ---
-ipcMain.handle('codex:open', () => { openCodex() })
+ipcMain.handle('codex:open', (_e, mode) => { openCodex(mode) })
 const codexPath = () => join(app.getPath('userData'), 'aries-travelers.json')
 ipcMain.handle('codex:list', () => {
   try { const r = JSON.parse(readFileSync(codexPath(), 'utf8')); return Array.isArray(r) ? r : [] } catch { return [] }

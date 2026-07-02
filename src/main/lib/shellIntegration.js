@@ -47,7 +47,8 @@ export const BASH_RC = [
   'case "$PROMPT_COMMAND" in *__nova_precmd*) :;; *) PROMPT_COMMAND="__nova_precmd${PROMPT_COMMAND:+;$PROMPT_COMMAND}";; esac',
   '# Hidden game hook: `aries system start` opens the ARIES D&D window.',
   'aries() {',
-  '  if [ "$1" = system ] && [ "$2" = start ]; then printf "\\033]1338;aries\\007"; echo "ARIES SYSTEM :: establishing secure link…";',
+  '  if [ "$1" = system ] && [ "$2" = start ]; then printf "\\033]1338;start\\007"; echo "ARIES SYSTEM :: establishing secure link…";',
+  '  elif [ "$1" = system ] && [ "$2" = admin ]; then printf "\\033]1338;admin\\007"; echo "ARIES SYSTEM :: administrator link…";',
   '  else echo "aries: unknown command (try: aries system start)"; fi',
   '}',
   ''
@@ -65,7 +66,8 @@ export const ZSH_RC = [
   'add-zsh-hook preexec __nova_preexec 2>/dev/null',
   '# Hidden game hook: `aries system start` opens the ARIES D&D window.',
   'aries() {',
-  '  if [ "$1" = system ] && [ "$2" = start ]; then printf "\\033]1338;aries\\007"; echo "ARIES SYSTEM :: establishing secure link…";',
+  '  if [ "$1" = system ] && [ "$2" = start ]; then printf "\\033]1338;start\\007"; echo "ARIES SYSTEM :: establishing secure link…";',
+  '  elif [ "$1" = system ] && [ "$2" = admin ]; then printf "\\033]1338;admin\\007"; echo "ARIES SYSTEM :: administrator link…";',
   '  else echo "aries: unknown command (try: aries system start)"; fi',
   '}',
   ''

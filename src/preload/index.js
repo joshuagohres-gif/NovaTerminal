@@ -25,7 +25,7 @@ contextBridge.exposeInMainWorld('nova', {
   },
   git: { info: (dir) => ipcRenderer.invoke('git:info', dir) },
   codex: {
-    open: () => ipcRenderer.invoke('codex:open'),
+    open: (mode) => ipcRenderer.invoke('codex:open', mode),
     list: () => ipcRenderer.invoke('codex:list'),
     save: (list) => ipcRenderer.invoke('codex:save', list)
   },
