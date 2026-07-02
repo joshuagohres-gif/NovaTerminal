@@ -275,3 +275,66 @@ textarea.feat-input { width: 100%; resize: vertical; }
 .r-low { color: #57ff8f; }
 .r-med { color: #ffb454; }
 .r-high { color: #ff4d4d; }
+
+/* ---------- org boot sequence ---------- */
+.oboot {
+  position: fixed; inset: 0; background: var(--f-bg); color: var(--f-ink);
+  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  display: flex; flex-direction: column; justify-content: center; padding: 6vh 8vw;
+}
+.oboot-scr { margin: 0; font-size: 14px; line-height: 1.6; color: var(--f-ink); text-shadow: 0 0 8px color-mix(in srgb, var(--f-accent) 40%, transparent); white-space: pre-wrap; }
+.ob-hdr { font-family: 'Orbitron', sans-serif; font-weight: 700; letter-spacing: 4px; font-size: 20px; color: var(--f-accent); }
+.ob-ok { color: color-mix(in srgb, var(--f-ink) 70%, var(--f-accent)); }
+.ob-done { font-weight: 700; letter-spacing: 2px; color: var(--f-accent); text-shadow: 0 0 14px var(--f-accent); }
+
+/* org contexts get a neutral (untinted) scanline, not the ARIES cherry wash */
+.fterm .aries-scanlines, .oboot .aries-scanlines, .org-gate .aries-scanlines {
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0,0,0,0.28) 3px, transparent 4px);
+}
+
+/* ---------- per-faction visual identity (backgrounds + header flair) ---------- */
+/* FLEETNET — gold grid on navy, stenciled headers */
+.fterm.fs-marines, .org-gate.fs-marines, .oboot.fs-marines {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 23px, rgba(212,166,58,0.06) 23px 24px),
+    repeating-linear-gradient(90deg, transparent 0 23px, rgba(212,166,58,0.06) 23px 24px),
+    radial-gradient(120% 120% at 50% 0%, #10243a, #0b1a2b 82%);
+}
+.fs-marines .fterm-name, .fs-marines .og-code, .fs-marines .ob-hdr { text-transform: uppercase; letter-spacing: 5px; }
+
+/* BLACKFILE — near-black with a cold red top glow */
+.fterm.fs-secret_police, .org-gate.fs-secret_police, .oboot.fs-secret_police {
+  background: radial-gradient(100% 80% at 50% -10%, rgba(224,36,62,0.22), transparent 60%), radial-gradient(120% 120% at 50% 30%, #150608, #08080a 72%, #000);
+}
+.fs-secret_police .fterm-name, .fs-secret_police .og-code, .fs-secret_police .ob-hdr { text-shadow: 0 0 18px var(--f-accent); }
+
+/* DARKNET — neon, glitchy headers */
+.fterm.fs-criminal, .org-gate.fs-criminal, .oboot.fs-criminal {
+  background: radial-gradient(120% 120% at 50% 12%, #200730, #0a0410 74%, #05010a);
+}
+.fs-criminal .fterm-name, .fs-criminal .og-code, .fs-criminal .ob-hdr { animation: fs-glitch 2.4s infinite; }
+@keyframes fs-glitch {
+  0%, 90%, 100% { transform: none; text-shadow: 0 0 12px var(--f-accent); }
+  92% { transform: translateX(-1px); text-shadow: -2px 0 #00e0ff, 2px 0 var(--f-accent); }
+  95% { transform: translateX(1px); text-shadow: 2px 0 #00e0ff, -2px 0 var(--f-accent); }
+  97% { transform: none; text-shadow: 0 0 12px var(--f-accent); }
+}
+
+/* WARPNET — starfield on violet-dark */
+.fterm.fs-spacers, .org-gate.fs-spacers, .oboot.fs-spacers {
+  background:
+    radial-gradient(1.5px 1.5px at 15% 25%, rgba(255,255,255,0.7), transparent),
+    radial-gradient(1px 1px at 65% 40%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.5px 1.5px at 40% 75%, rgba(255,255,255,0.55), transparent),
+    radial-gradient(1px 1px at 85% 70%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1px 1px at 30% 55%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(120% 120% at 50% 18%, #1a1030, #0c0a1a 78%);
+}
+
+/* CIVNET — clean civic blue */
+.fterm.fs-citizen, .org-gate.fs-citizen, .oboot.fs-citizen {
+  background: repeating-linear-gradient(90deg, transparent 0 39px, rgba(63,125,240,0.05) 39px 40px), linear-gradient(180deg, #0e1830, #0a1020);
+}
+
+/* OPEN CHANNEL — plain public gray */
+.fterm.fs-unaffiliated, .org-gate.fs-unaffiliated, .oboot.fs-unaffiliated { background: #0e0f11; }

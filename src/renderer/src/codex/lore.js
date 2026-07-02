@@ -162,6 +162,52 @@ export const FACTION_TERMINALS = {
 }
 export const factionTerminal = (id) => FACTION_TERMINALS[id]
 
+// Short, org-flavored boot sequences (played after the PIN, before the terminal).
+export const FACTION_BOOTS = {
+  citizen: [
+    'REPUBLIC INSTITUTE OF HIGH STUDY',
+    '> VERIFYING CITIZEN CREDENTIALS … OK',
+    '> SYNCING PUBLIC RECORDS … OK',
+    '> LOADING COURSE REGISTRY … OK',
+    'CIVNET ONLINE — FOR THE REPUBLIC'
+  ],
+  marines: [
+    'OUTER REPUBLIC FLEET COMMAND',
+    '> AUTHENTICATING RANK CIPHER … OK',
+    '> MOUNTING ORDERS OF BATTLE … OK',
+    '> FLEET CHRONOMETER … SYNC',
+    '> SECURE CHANNEL … ARMED',
+    'FLEETNET ONLINE — SEMPER TRANS ASTRA'
+  ],
+  secret_police: [
+    'OFFICE OF THE CHIEF INSPECTOR',
+    '> SCRUBBING ACCESS LOGS … DONE',
+    '> COUNTER-SURVEILLANCE … ENGAGED',
+    '> THIS SESSION IS NOT BEING RECORDED',
+    'BLACKFILE — EYES ONLY'
+  ],
+  spacers: [
+    'SPACERS GUILD — WARP OPERATIONS',
+    '> ALIGNING QUANTUM LATTICE … OK',
+    '> CHARTING DEEP ROUTES … OK',
+    '> GRAV-COMP 0.4g … NOMINAL',
+    'WARPNET ONLINE'
+  ],
+  criminal: [
+    '░░ UNREGISTERED NODE ░░',
+    '> SPOOFING HARDWARE ID … ok',
+    '> BOUNCING VIA 7 RELAYS … ok',
+    '> IF YOU SHOULDN’T BE HERE, LEAVE',
+    'DARKNET — welcome back, ghost'
+  ],
+  unaffiliated: [
+    'PUBLIC ACCESS TERMINAL',
+    '> NO CLEARANCE REQUIRED',
+    '> LOADING DISTRICT DIRECTORY … OK',
+    'OPEN CHANNEL READY'
+  ]
+}
+
 // Cybernetics access is gated by station. Common people may take simple
 // enhancements, but full-body replacement is reserved for high-ranking Secret
 // Police, specialized soldiers, elite assassins, or licensed cyberneticists

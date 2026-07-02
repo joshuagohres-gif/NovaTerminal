@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { factionById, factionTerminal } from './lore'
+import { factionById, factionTerminal, FACTION_BOOTS } from './lore'
 import { ORG_PINS, ADMIN_PIN } from './pins'
 import FactionTerminal from './FactionTerminal'
+import OrgBoot from './OrgBoot'
 import './codex.css'
 
 // Standalone org-terminal window (route #org-<faction> or #orgcmd-<faction>).
@@ -10,7 +11,7 @@ import './codex.css'
 export default function OrgApp({ factionId, commandMode }) {
   const faction = factionById(factionId)
   const t = faction ? factionTerminal(factionId) : null
-  const [authed, setAuthed] = useState(false)
+  const [phase, setPhase] = useState('gate') // gate | boot | terminal
   const [pin, setPin] = useState('')
   const [err, setErr] = useState(false)
   const inputRef = useRef(null)
@@ -22,17 +23,22 @@ export default function OrgApp({ factionId, commandMode }) {
   }
 
   const style = { '--f-accent': t.accent, '--f-bg': t.bg, '--f-ink': t.ink }
-  if (authed) return <FactionTerminal faction={faction} commandMode={commandMode} />
+  const fsClass = 'fs-' + factionId
+
+  if (phase === 'terminal') return <FactionTerminal faction={faction} commandMode={commandMode} />
+  if (phase === 'boot') {
+    return <OrgBoot lines={FACTION_BOOTS[factionId] || [t.codename]} style={style} className={fsClass} onDone={() => setPhase('terminal')} />
+  }
 
   const expected = commandMode ? ADMIN_PIN : ORG_PINS[factionId]
   const submit = (e) => {
     e?.preventDefault()
-    if (pin.trim() === expected) setAuthed(true)
+    if (pin.trim() === expected) setPhase('boot')
     else { setErr(true); setPin('') }
   }
 
   return (
-    <div className="org-gate" style={style}>
+    <div className={'org-gate ' + fsClass} style={style}>
       <div className="aries-scanlines" />
       <div className="og-code">{t.codename}</div>
       <div className="og-org">{faction.label}</div>
