@@ -144,40 +144,18 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       return true
     })
 
-    // Shell-integration markers (OSC 133 semantic prompts + OSC 7 cwd). These
-    // are consumed for status/gutter/timing and NOT rendered to the screen.
-    // A colored bar in the left margin marks each prompt line, tinted by that
-    // command's exit code (green ok / red failed).
-    let pendingDeco = null
-    const makePromptDeco = () => {
-      const marker = term.registerMarker(0)
-      if (!marker) return null
-      const deco = term.registerDecoration({ marker, x: 0, width: 1 })
-      if (!deco) return null
-      deco._color = 'rgba(255,255,255,0.22)'
-      deco.onRender((el) => {
-        deco._el = el
-        el.style.borderLeft = '2px solid ' + deco._color
-        el.style.height = '100%'
-        el.style.marginLeft = '-7px'
-      })
-      return deco
-    }
+    // Shell-integration markers (OSC 133 semantic prompts + OSC 7 cwd). Consumed
+    // for the status bar / timing / autosuggest and NOT rendered to the screen.
+    // NOTE: we deliberately do NOT create xterm decorations from inside this OSC
+    // callback — doing so corrupted the parser's render state and made typed text
+    // stop painting. Exit-code feedback lives in the status bar instead.
     const oscInt = term.parser.registerOscHandler(133, (data) => {
       const t = data[0]
       if (t === 'C') { cbRef.current.onCmdStart?.(id); resetLine() }
       else if (t === 'D') {
-        const ec = parseInt(data.split(';')[1] ?? '', 10)
-        cbRef.current.onCmdEnd?.(id, ec)
-        if (pendingDeco) {
-          const color = ec === 0 ? '#57ff8f' : '#ff6b6b'
-          pendingDeco._color = color
-          if (pendingDeco._el) pendingDeco._el.style.borderLeftColor = color
-          pendingDeco = null
-        }
+        cbRef.current.onCmdEnd?.(id, parseInt(data.split(';')[1] ?? '', 10))
       } else if (t === 'A') {
         cbRef.current.onPrompt?.(id)
-        pendingDeco = makePromptDeco()
         resetLine()
       }
       return true
