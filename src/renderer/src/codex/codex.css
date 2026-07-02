@@ -120,14 +120,35 @@
 .fld select { cursor: pointer; }
 .fld input:focus, .fld textarea:focus, .fld select:focus { border-color: var(--cherry); box-shadow: 0 0 0 1px var(--cherry); }
 .species-note { font-size: 11px; color: var(--muted); line-height: 1.5; margin-top: -4px; }
+.species-traits { margin-top: 4px; color: var(--ink); }
+.species-traits b { color: var(--cherry); }
 
 .aries-scores { grid-column: 1 / -1; margin-top: 4px; }
 .scores-head { font-size: 11px; letter-spacing: 1.5px; color: var(--cherry); margin-bottom: 8px; }
 .scores-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
 .score { border: 1px solid var(--edge); border-radius: 6px; padding: 8px; text-align: center; background: var(--panel); }
 .score-k { font-family: 'Orbitron', sans-serif; font-size: 12px; letter-spacing: 1px; color: var(--cherry); }
-.score input { width: 100%; text-align: center; font-family: inherit; font-size: 18px; color: var(--ink); background: transparent; border: none; outline: none; margin: 4px 0; }
+.score input { width: 100%; text-align: center; font-family: inherit; font-size: 18px; color: var(--ink); background: transparent; border: none; outline: none; margin: 2px 0; }
 .score-mod { font-size: 12px; color: var(--muted); }
+.score-spc { font-size: 10px; color: var(--cherry); min-height: 13px; }
+.score-total { font-size: 12px; color: var(--ink); font-weight: 700; }
+.score-abil { color: var(--muted); font-weight: 400; }
+
+/* cybernetics (gated) */
+.cyber label { display: block; }
+.cyber-badge { font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 1px; padding: 1px 8px; border-radius: 4px; background: var(--muted); color: #fff; }
+.cyber-badge.adv { background: var(--cherry); }
+.cyber-note { font-size: 11px; color: var(--muted); margin: 6px 0 8px; }
+.cyber-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.cyber-chip {
+  font-family: inherit; font-size: 11px; padding: 5px 9px; cursor: pointer;
+  color: var(--ink); background: var(--panel);
+  border: 1px solid var(--edge); border-radius: 999px;
+}
+.cyber-chip:hover { border-color: var(--cherry); }
+.cyber-chip.on { background: var(--cherry); color: var(--on-cherry); border-color: var(--cherry); }
+.cyber-chip.adv { border-style: dashed; }
+.cyber-chip.adv.on { border-style: solid; }
 
 .aries-briefing { padding: 22px; overflow-y: auto; line-height: 1.55; }
 .aries-briefing h3 { font-family: 'Orbitron', sans-serif; letter-spacing: 2px; color: var(--cherry); margin: 0 0 10px; }

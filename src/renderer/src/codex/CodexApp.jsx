@@ -3,7 +3,7 @@ import CodexBoot from './CodexBoot'
 import CodexGate from './CodexGate'
 import { ADMIN_PIN } from './pins'
 import { remoteEnabled, subscribe, saveEntry, deleteEntry } from './store'
-import { SETTING, SPECIES, FACTIONS, factionById, DISTRICTS, NOTABLES } from './lore'
+import { SETTING, SPECIES, FACTIONS, factionById, DISTRICTS, NOTABLES, SIMPLE_AUGS, ADVANCED_AUGS, cyberneticsClearance } from './lore'
 import './codex.css'
 
 const uid = () => globalThis.crypto?.randomUUID?.() || 'trav-' + Date.now() + '-' + Math.floor(Math.random() * 1e6)
@@ -16,7 +16,7 @@ function blankTraveler(pin) {
     pin,
     designation: '', species: '', faction: '', role: '', rank: '', origin: '', tier: 1,
     scores: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
-    disposition: '', cargo: '', dossier: ''
+    disposition: '', cargo: '', dossier: '', cybernetics: []
   }
 }
 
@@ -80,6 +80,9 @@ export default function CodexApp() {
   const effectiveSel = isAdmin ? selId : myEntry?.id
   const sel = roster.find((c) => c.id === effectiveSel)
   const fac = sel ? factionById(sel.faction) : null
+  const spec = sel ? SPECIES.find((s) => s.id === sel.species) : null
+  const speciesMods = spec?.mods || {}
+  const clearance = sel ? cyberneticsClearance(sel.faction, sel.role) : 'SIMPLE'
 
   // Remote mode: shield the open entry from snapshot echo + debounce-write it.
   useEffect(() => {
@@ -196,7 +199,13 @@ export default function CodexApp() {
                       {SPECIES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
                     </select>
                   </div>
-                  {sel.species && <div className="fld wide species-note">{SPECIES.find((s) => s.id === sel.species)?.note}</div>}
+                  {spec && (
+                    <div className="fld wide species-note">
+                      <div>{spec.note}</div>
+                      <div className="species-traits"><b>MODIFIERS:</b> {Object.entries(spec.mods).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(' · ') || 'none'}</div>
+                      <div className="species-traits"><b>TRAIT:</b> {spec.restriction}</div>
+                    </div>
+                  )}
                   <div className="fld">
                     <label>ALLEGIANCE</label>
                     <select value={sel.faction} onChange={(e) => update({ faction: e.target.value, role: '', rank: '' })}>
@@ -225,15 +234,21 @@ export default function CodexApp() {
                   <div className="fld"><label>POINT OF ORIGIN</label><input value={sel.origin} onChange={(e) => update({ origin: e.target.value })} placeholder="Home world / district / background" /></div>
                   <div className="fld sm"><label>CLEARANCE TIER</label><input type="number" min="1" max="20" value={sel.tier} onChange={(e) => update({ tier: Number(e.target.value) })} /></div>
                   <div className="aries-scores">
-                    <div className="scores-head">ATTRIBUTE ARRAY</div>
+                    <div className="scores-head">ATTRIBUTE ARRAY · base + species → effective (mod)</div>
                     <div className="scores-grid">
-                      {ABILITIES.map((k) => (
-                        <div key={k} className="score">
-                          <div className="score-k">{k}</div>
-                          <input type="number" min="1" max="30" value={sel.scores[k]} onChange={(e) => updateScore(k, Number(e.target.value))} />
-                          <div className="score-mod">{mod(sel.scores[k])}</div>
-                        </div>
-                      ))}
+                      {ABILITIES.map((k) => {
+                        const base = sel.scores[k]
+                        const sm = speciesMods[k] || 0
+                        const eff = base + sm
+                        return (
+                          <div key={k} className="score">
+                            <div className="score-k">{k}</div>
+                            <input type="number" min="1" max="30" value={base} onChange={(e) => updateScore(k, Number(e.target.value))} />
+                            <div className="score-spc">{sm !== 0 ? `${sm > 0 ? '+' : ''}${sm} spc` : ' '}</div>
+                            <div className="score-total">{eff} <span className="score-abil">({mod(eff)})</span></div>
+                          </div>
+                        )
+                      })}
                     </div>
                   </div>
                 </div>
@@ -241,6 +256,28 @@ export default function CodexApp() {
               {tab === 'manifest' && (
                 <div className="aries-form">
                   <div className="fld"><label>DISPOSITION</label><input value={sel.disposition} onChange={(e) => update({ disposition: e.target.value })} placeholder="e.g. Chaotic Good" /></div>
+                  <div className="fld wide cyber">
+                    <label>CYBERNETICS — CLEARANCE: <span className={'cyber-badge' + (clearance === 'ADVANCED' ? ' adv' : '')}>{clearance}</span></label>
+                    <div className="cyber-note">
+                      {clearance === 'ADVANCED'
+                        ? 'Full-body replacement AUTHORIZED for this station.'
+                        : 'Simple enhancements only — full-body replacement requires medical need or government approval.'}
+                    </div>
+                    <div className="cyber-grid">
+                      {(clearance === 'ADVANCED' ? [...SIMPLE_AUGS, ...ADVANCED_AUGS] : SIMPLE_AUGS).map((a) => {
+                        const on = (sel.cybernetics || []).includes(a)
+                        const advanced = ADVANCED_AUGS.includes(a)
+                        return (
+                          <button
+                            type="button"
+                            key={a}
+                            className={'cyber-chip' + (on ? ' on' : '') + (advanced ? ' adv' : '')}
+                            onClick={() => { const ch = sel.cybernetics || []; update({ cybernetics: on ? ch.filter((x) => x !== a) : [...ch, a] }) }}
+                          >{on ? '✓ ' : ''}{a}</button>
+                        )
+                      })}
+                    </div>
+                  </div>
                   <div className="fld wide"><label>DECLARED CARGO &amp; EQUIPMENT</label><textarea rows="5" value={sel.cargo} onChange={(e) => update({ cargo: e.target.value })} placeholder="Weapons, kit, contraband…" /></div>
                   <div className="fld wide"><label>DOSSIER / BACKSTORY</label><textarea rows="8" value={sel.dossier} onChange={(e) => update({ dossier: e.target.value })} placeholder="Who is this traveler, and why are they bound for the destination?" /></div>
                 </div>

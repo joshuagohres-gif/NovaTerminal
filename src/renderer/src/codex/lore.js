@@ -13,13 +13,39 @@ export const SETTING = {
   tagline: 'The farthest metropolis from Earth ever built by humankind.'
 }
 
-// Playable species. `note` is a short trait summary shown in the form + briefing.
+// Playable species. `mods` = ability-score modifiers; `restriction` = the key
+// mechanical trait/limit; `note` = flavor shown in the form + briefing.
 export const SPECIES = [
-  { id: 'human', label: 'Human', note: 'Republic citizens, schooled in Republic Common; Carthage has its own dialects.' },
-  { id: 'spacer', label: 'Spacer', note: 'Human descendants of the warp fleets — tall, pale, white hair, violet eyes, spinal ridges. Sole users of personal warp; frail above 0.5g.' },
-  { id: 'eridani', label: 'Eridani', note: 'Amphibious four-armed people of Eridani-43; webbed, ever-moist, brilliant trap- & weapon-smiths. Conquered by the Calrissian Empire.' },
-  { id: 'calrissian', label: 'Calrissian', note: 'Stony reptilians of Calron; extreme heat/vacuum/radiation resistance; slow, modest intellect; rulers of the mightiest empire in the neighborhood.' },
-  { id: 'magi', label: 'Magi', note: 'Ancient mind-adepts riding 3ft white orbs with golden engravings & a blue core; telepaths and masters of mental weapons. Home unknown. Conquered by the Calrissians.' }
+  {
+    id: 'human', label: 'Human',
+    mods: { INT: 1, CHA: 1 },
+    restriction: 'Versatile — no environmental restrictions.',
+    note: 'Republic citizens, schooled in Republic Common; Carthage has its own dialects.'
+  },
+  {
+    id: 'spacer', label: 'Spacer',
+    mods: { INT: 2, WIS: 1, STR: -2, CON: -1 },
+    restriction: 'Frail in gravity above 0.5g (disadvantage on STR/CON in high-g). Sole wielders of personal warp.',
+    note: 'Human descendants of the warp fleets — tall, pale, white hair, violet eyes, spinal ridges.'
+  },
+  {
+    id: 'eridani', label: 'Eridani',
+    mods: { DEX: 2, INT: 1, CHA: -1 },
+    restriction: 'Four arms (multi-wield / extra manipulation). Skin must stay moist; suffers in arid or dry environments.',
+    note: 'Amphibious four-armed people of Eridani-43; webbed, ever-moist, brilliant trap- & weapon-smiths. Conquered by the Calrissian Empire.'
+  },
+  {
+    id: 'calrissian', label: 'Calrissian',
+    mods: { STR: 2, CON: 2, DEX: -2, INT: -2 },
+    restriction: 'Extreme temperature range; survives vacuum ~5 min unprotected; moderate radiation resistance. Slow.',
+    note: 'Stony reptilians of Calron; rulers of the mightiest empire in the neighborhood.'
+  },
+  {
+    id: 'magi', label: 'Magi',
+    mods: { INT: 3, WIS: 2, CHA: 1, STR: -3, CON: -2 },
+    restriction: 'Telepathy & mental weapons. Bodiless — resides in a floating orb; physically fragile.',
+    note: 'Ancient mind-adepts riding 3ft white orbs with golden engravings & a blue core; telepaths and masters of mental weapons. Home unknown. At war with the Calrissian Empire.'
+  }
 ]
 
 // Factions/allegiances, each with its role list and (where relevant) ranks.
@@ -74,6 +100,28 @@ export const FACTIONS = [
 ]
 
 export const factionById = (id) => FACTIONS.find((f) => f.id === id)
+
+// Cybernetics access is gated by station. Common people may take simple
+// enhancements, but full-body replacement is reserved for high-ranking Secret
+// Police, specialized soldiers, elite assassins, or licensed cyberneticists
+// (absent medical need / special government approval).
+export const SIMPLE_AUGS = [
+  'Neural datalink', 'Subdermal ID chip', 'Optical HUD implant',
+  'Minor reflex booster', 'Translator implant', 'Med-monitor', 'Cosmetic chromashift'
+]
+export const ADVANCED_AUGS = [
+  'Full cybernetic limb', 'Full-body chassis', 'Combat reflex overclock',
+  'Integrated weapon mount', 'Dermal armor plating', 'Neural warfare suite', 'Sensory augmentation array'
+]
+
+// Returns 'ADVANCED' (full-body authorized) or 'SIMPLE' for a faction+role.
+export function cyberneticsClearance(factionId, role) {
+  if (factionId === 'secret_police') return 'ADVANCED'
+  if (factionId === 'marines' && (role === 'Officer' || role === 'Republic Android')) return 'ADVANCED'
+  if (factionId === 'criminal' && role === 'Assassin') return 'ADVANCED'
+  if (factionId === 'citizen' && role === 'Scholar — Cybernetics') return 'ADVANCED'
+  return 'SIMPLE'
+}
 
 // The 10 primary districts of Carthage.
 export const DISTRICTS = [
