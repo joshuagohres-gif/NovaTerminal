@@ -246,15 +246,21 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       menu.style.top = Math.max(0, topPx - 4) + 'px'
       menu.style.display = ''
     }
+    let gutterKey = ''
     const renderGutter = () => {
       if (!blocksOnRef.current) {
-        if (gutter.childElementCount) gutter.innerHTML = ''
+        if (gutter.childElementCount) { gutter.innerHTML = ''; gutterKey = '' }
         return
       }
       const b = term.buffer.active
       const { h, oy } = metrics()
       const top = b.viewportY
       const bottom = top + term.rows
+      // Skip identical frames — typing must not churn overlay DOM (artifacts
+      // + layout thrash on the software-rendered stack).
+      const key = top + ':' + h + ':' + blocks.list().map((x) => x.marker.line + (x.running ? 'r' : x.exit)).join(',')
+      if (key === gutterKey) return
+      gutterKey = key
       gutter.innerHTML = ''
       for (const blk of blocks.list()) {
         const line = blk.marker.line
@@ -451,7 +457,6 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       if (!inited) { dx = tx; dy = ty; inited = true }
       positionGhost()
       positionCmd()
-      renderGutter()
     }
     const resizeCanvas = () => {
       canvas.width = host.clientWidth
@@ -462,6 +467,7 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
         fit.fit()
         window.nova.pty.resize(id, term.cols, term.rows)
         resizeCanvas()
+        renderGutter()
       } catch { /* ignore */ }
     }
     fitFnRef.current = doFit
