@@ -1,5 +1,12 @@
 # NovaTerminal Visual Polish Plan
 
+> **STATUS (2026-07-02): ALL FOUR PHASES IMPLEMENTED** (commits ab7b45f →
+> 64eac71, 84 unit tests green). Pending user decisions after visual pass:
+> (1) glass default on Linux — test blur cost on the software-rendered stack
+> and toggle "Frosted glass panels" off if janky (perf mode also strips it);
+> (2) whether the lighter under-glass panel alpha needs a nudge on busy video
+> backgrounds. Checklists below are the verification reference.
+
 Scope agreed 2026-07-02: glassmorphism (1), layered elevation (2), radius +
 hairline audit (4), tab redesign (5), typography hierarchy (6), focus-ring
 unification (7, light touch), micro-transitions (8), theme-matched xterm ANSI
