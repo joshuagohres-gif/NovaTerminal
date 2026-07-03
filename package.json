@@ -1,7 +1,7 @@
 {
   "name": "nova-terminal",
   "version": "0.2.0",
-  "description": "NovaTerminal — a cosmic, cyberpunk terminal (Electron): 100 free-use space video backgrounds, a huge image slideshow, tabs, split panes, and CRT/cursor effects.",
+  "description": "NovaTerminal \u2014 a cosmic, cyberpunk terminal (Electron): 100 free-use space video backgrounds, a huge image slideshow, tabs, split panes, and CRT/cursor effects.",
   "author": "Joshua Gohres",
   "license": "MIT",
   "main": "./out/main/index.js",
@@ -60,7 +60,8 @@
       {
         "provider": "github",
         "owner": "joshuagohres-gif",
-        "repo": "NovaTerminal"
+        "repo": "NovaTerminal",
+        "releaseType": "draft"
       }
     ],
     "linux": {

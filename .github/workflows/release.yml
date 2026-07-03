@@ -32,10 +32,29 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      # The ARIES Firebase config is gitignored (public repo), so CI restores
+      # it from a repo secret — packaged builds then include live campaign
+      # sync. Combined with releaseType=draft below, the keyed installers are
+      # only downloadable by repo collaborators, never the public.
+      - name: Write ARIES Firebase config (from secret)
+        shell: bash
+        env:
+          ARIES_FIREBASE_CONFIG: ${{ secrets.ARIES_FIREBASE_CONFIG }}
+        run: |
+          if [ -n "$ARIES_FIREBASE_CONFIG" ]; then
+            printf '%s' "$ARIES_FIREBASE_CONFIG" > src/renderer/src/codex/firebaseConfig.local.js
+            echo "ARIES sync config written"
+          else
+            echo "No ARIES_FIREBASE_CONFIG secret set — building with local-only sync"
+          fi
+
       - name: Build (electron-vite)
         run: npm run build
 
-      - name: Package + publish to GitHub Release
+      # Publishes to a DRAFT release (see build.publish.releaseType): assets on
+      # a draft are visible to collaborators only, so the baked Firebase key
+      # stays private. Download from the draft and share with friends directly.
+      - name: Package + publish to GitHub draft release
         run: npx --no-install electron-builder --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
