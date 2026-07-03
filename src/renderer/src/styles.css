@@ -710,10 +710,13 @@ input[type='range'] { width: 150px; accent-color: var(--accent); cursor: pointer
 .block-menu { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), var(--hl-inset); }
 
 /* frosted glass (gated: .glass is present only when enabled AND perf mode off).
-   With blur carrying legibility, surfaces go more transparent. */
+   IMPORTANT: the terminal pane gets NO blur — it covers most of the window,
+   and blurring its backdrop fogs out the space imagery entirely. The pane is
+   clear low-alpha glass; blur is reserved for the thin chrome strips and
+   floating overlays, where frost reads as intentional. */
 .app.glass .pane {
   background: color-mix(in srgb, var(--panel) 84%, transparent);
-  backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: saturate(1.15); /* subtle richness only — never blur */
 }
 .app.glass .topbar,
 .app.glass .statusbar {
