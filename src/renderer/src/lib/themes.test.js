@@ -81,3 +81,34 @@ describe('custom themes', () => {
     expect(getThemeC('night', []).id).toBe('golden') // unknown → default
   })
 })
+
+// ---- ANSI ramps ----
+import { xtermTheme, makeAnsiRamp } from './themes'
+import { THEMES as ALL } from './themes'
+
+describe('ansi ramps', () => {
+  it('every built-in theme has a 16-color ramp of valid hex', () => {
+    for (const t of ALL) {
+      expect(t.ansi?.length, t.id).toBe(16)
+      for (const c of t.ansi) expect(c).toMatch(/^#[0-9a-f]{6}$/i)
+    }
+  })
+  it('makeCustomTheme derives a 16-color ramp where red stays red-dominant', () => {
+    const t = makeCustomTheme('x', 'X', { bg: '#000010', fg: '#e0e0ff', accent: '#4488ff', onAccent: '#ffffff' })
+    expect(t.ansi.length).toBe(16)
+    const [r, g, b] = [t.ansi[1].slice(1, 3), t.ansi[1].slice(3, 5), t.ansi[1].slice(5, 7)].map((h) => parseInt(h, 16))
+    expect(r).toBeGreaterThan(g)
+    expect(r).toBeGreaterThan(b)
+  })
+  it('xtermTheme maps the ramp onto xterm color keys with transparent bg', () => {
+    const th = xtermTheme('matrix')
+    expect(th.background).toBe('rgba(0,0,0,0)')
+    expect(th.green).toBe('#57ff8f')
+    expect(th.brightWhite).toBe('#eefff0')
+    expect(th.cursor).toBe('#57ff8f')
+  })
+  it('unknown ids and rampless customs fall back to the default ramp', () => {
+    expect(xtermTheme('nope').red).toBe(xtermTheme('golden').red)
+    expect(xtermTheme('c', [{ id: 'c', label: 'C', swatch: '#fff', accentRgb: '1,2,3', vars: {} }]).red).toBe(xtermTheme('golden').red)
+  })
+})

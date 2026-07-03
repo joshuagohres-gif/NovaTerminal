@@ -11,7 +11,7 @@ import PasteConfirm from './components/PasteConfirm'
 import StatusBar from './components/StatusBar'
 import AudioLayer, { MUSIC_TRACKS } from './components/AudioLayer'
 import { createTab, removeTabState } from './lib/tabs'
-import { applyTheme, accentArray, THEMES } from './lib/themes'
+import { applyTheme, accentArray, xtermTheme, THEMES } from './lib/themes'
 import { playChime } from './lib/chime'
 import { resolvePerfActive, createJankProbe } from './lib/perfMode'
 
@@ -99,6 +99,7 @@ export default function App({ quake = false }) {
   const activeTab = tabs.find((t) => t.id === activeId)
   const effTheme = activeTab?.theme || theme
   const accent = accentArray(effTheme, customThemes)
+  const termTheme = useMemo(() => xtermTheme(effTheme, customThemes), [effTheme, customThemes])
   const motionReduced = reduceMotion || osReduce.current
   // Performance mode suppresses the expensive cosmetics (video decode, trail,
   // sparks, CRT) without touching functionality. AUTO watches battery + jank.
@@ -587,6 +588,7 @@ export default function App({ quake = false }) {
                           powerMode={fxPower}
                           fontSize={fontSize}
                           fontFamily={fontFamily}
+                          xtermTheme={termTheme}
                           reduceMotion={motionReduced}
                           autosuggest={autosuggest}
                           cmdColors={cmdColors}

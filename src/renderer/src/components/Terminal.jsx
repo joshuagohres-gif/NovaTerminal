@@ -15,7 +15,7 @@ const DEFAULT_ACCENT = [242, 206, 138]
 const PARK_AFTER_MS = 10 * 60 * 1000 // hidden this long → dispose the view (PTY lives on)
 const PARK_BUF_MAX = 512 * 1024 // output retained while parked
 
-export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, cmdColors, scrollback, parkTabs, renderer, cmdBlocks, safePaste, peers, fontFamily, onCwd, onCmdStart, onCmdEnd, onPrompt, onAskPaste }) {
+export default function TerminalPane({ id, active, focused, opts, cursorFx, accent, powerMode, fontSize, reduceMotion, autosuggest, cmdColors, scrollback, parkTabs, renderer, cmdBlocks, safePaste, peers, fontFamily, xtermTheme, onCwd, onCmdStart, onCmdEnd, onPrompt, onAskPaste }) {
   const hostRef = useRef(null)
   const canvasRef = useRef(null)
   const termRef = useRef(null)
@@ -42,6 +42,8 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
   blocksOnRef.current = cmdBlocks
   const famRef = useRef(fontFamily)
   famRef.current = fontFamily
+  const xthemeRef = useRef(xtermTheme)
+  xthemeRef.current = xtermTheme
   const famStack = (f) => (f && f.trim() ? `"${f.trim()}", "Share Tech Mono", monospace` : '"Share Tech Mono", "JetBrains Mono", monospace')
   const fxRef = useRef(cursorFx)
   fxRef.current = cursorFx
@@ -93,7 +95,9 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
       cursorBlink: true,
       allowTransparency: true,
       scrollback: sbRef.current || 5000,
-      theme: {
+      // Theme-matched colors (ANSI ramp + cursor/selection) from lib/themes.js;
+      // background stays transparent so the space imagery shows through.
+      theme: xthemeRef.current || {
         background: 'rgba(0,0,0,0)',
         foreground: '#f0e6d0',
         cursor: '#f2ce8a',
@@ -588,6 +592,12 @@ export default function TerminalPane({ id, active, focused, opts, cursorFx, acce
     const term = termRef.current
     if (term && scrollback) term.options.scrollback = scrollback
   }, [scrollback])
+
+  // Live theme changes — xterm repaints existing output in the new palette.
+  useEffect(() => {
+    const term = termRef.current
+    if (term && xtermTheme) term.options.theme = xtermTheme
+  }, [xtermTheme])
 
   // Live font-family changes from the settings picker.
   useEffect(() => {
