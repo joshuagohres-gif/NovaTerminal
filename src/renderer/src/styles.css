@@ -732,3 +732,59 @@ input[type='range'] { width: 150px; accent-color: var(--accent); cursor: pointer
   background: color-mix(in srgb, var(--panel) 92%, transparent);
   backdrop-filter: blur(10px) saturate(1.2);
 }
+
+/* ================= visual polish — Phase C (tabs + motion) ================= */
+
+/* underline-indicator tabs: quiet body, accent bar marks the active tab */
+.tab {
+  position: relative;
+  min-width: 90px;
+  max-width: 220px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  padding: 6px 10px 7px;
+}
+.tab .tab-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab::after {
+  content: '';
+  position: absolute;
+  left: 8px; right: 8px; bottom: 0;
+  height: 2px;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform var(--t-fast);
+}
+.tab:hover { background: rgba(var(--accent-rgb), 0.07); color: var(--fg); }
+.tab.active {
+  color: var(--fg);
+  font-weight: 400;
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
+}
+.tab.active::after { transform: scaleX(1); }
+/* close appears on hover / active only */
+.tab .tab-close { opacity: 0; }
+.tab:hover .tab-close, .tab.active .tab-close { opacity: 0.65; }
+.tab .tab-close:hover { opacity: 1; }
+
+/* entrance motion: opacity/transform only (software renderer friendly) */
+@keyframes pol-pop { from { opacity: 0; transform: translate(-50%, -50%) scale(0.98); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes pol-pop-x { from { opacity: 0; transform: translateX(-50%) scale(0.98); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+@keyframes pol-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes pol-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.modal { animation: pol-pop var(--t-slow) both; }
+.palette { animation: pol-pop-x var(--t-slow) both; }
+.dropdown-menu { animation: pol-fade var(--t-fast) both; }
+.search-bar { animation: pol-fade var(--t-fast) both; }
+.update-toast { animation: pol-rise var(--t-slow) both; }
+.modal-backdrop { animation: pol-backdrop var(--t-slow) both; }
+@keyframes pol-backdrop { from { opacity: 0; } to { opacity: 1; } }
+/* status-bar segments fade rather than jump */
+.sb-exit, .sb-run, .sb-git, .sb-perf { transition: opacity var(--t-fast); }
