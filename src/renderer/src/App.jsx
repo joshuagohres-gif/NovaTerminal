@@ -74,6 +74,7 @@ export default function App({ quake = false }) {
   const [quakeEnabled, setQuakeEnabled] = useState(true)
   const [quakeHideOnBlur, setQuakeHideOnBlur] = useState(true)
   const [framelessPref, setFramelessPref] = useState(false)
+  const [glassPanels, setGlassPanels] = useState(true)
   const [onBattery, setOnBattery] = useState(false)
   const [janky, setJanky] = useState(false)
   const [welcomeOpen, setWelcomeOpen] = useState(false)
@@ -250,6 +251,7 @@ export default function App({ quake = false }) {
       setQuakeEnabled(s.quakeEnabled)
       setQuakeHideOnBlur(s.quakeHideOnBlur)
       setFramelessPref(s.frameless)
+      setGlassPanels(s.glassPanels)
       if (!s.seenWelcome) setWelcomeOpen(true)
       // Skip the boot animation if disabled or motion is reduced (setting or OS).
       if (s.bootAnim === false || s.reduceMotion || osReduce.current) setBooting(false)
@@ -266,14 +268,14 @@ export default function App({ quake = false }) {
       bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
       pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer, cmdBlocks, notifySecs,
       historyLog, safePaste, fontFamily, bgInterval, bgShuffle, customThemes, launchProfiles,
-      quakeEnabled, quakeHideOnBlur, frameless: framelessPref
+      quakeEnabled, quakeHideOnBlur, frameless: framelessPref, glassPanels
     }), 300)
     return () => clearTimeout(t)
   }, [bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
       bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
       pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer, cmdBlocks, notifySecs,
       historyLog, safePaste, fontFamily, bgInterval, bgShuffle, customThemes, launchProfiles,
-      quakeEnabled, quakeHideOnBlur, framelessPref])
+      quakeEnabled, quakeHideOnBlur, framelessPref, glassPanels])
   useEffect(() => window.nova.pty.onExit(({ id }) => onPaneExit(id)), [])
   useEffect(() => {
     if (!autoBg || bgList.length < 2) return
@@ -461,7 +463,7 @@ export default function App({ quake = false }) {
   }, [profiles, bgMode, hasVideos, clipHist, allThemes, launchProfiles])
 
   return (
-    <div className={'app' + (fxCrt ? ' crt' : '') + (motionReduced ? ' reduce-motion' : '') + (frameless ? ' frameless' : '') + (quake ? ' quake' : '')}>
+    <div className={'app' + (fxCrt ? ' crt' : '') + (motionReduced ? ' reduce-motion' : '') + (frameless ? ' frameless' : '') + (quake ? ' quake' : '') + (glassPanels && !perfActive ? ' glass' : '')}>
       <Background src={bg?.src} opacity={bgOpacity} dim={!!activeInfo.running} pauseOnBlur={pauseBgOnBlur} forcePause={perfActive} />
       <AudioLayer
         hum={audio}
@@ -660,7 +662,8 @@ export default function App({ quake = false }) {
           fontFamily, setFontFamily, bgInterval, setBgInterval, bgShuffle, setBgShuffle,
           customThemes, setCustomThemes, launchProfiles, setLaunchProfiles,
           quakeEnabled, setQuakeEnabled, quakeHideOnBlur, setQuakeHideOnBlur,
-          framelessPref, setFramelessPref, framelessActive: frameless
+          framelessPref, setFramelessPref, framelessActive: frameless,
+          glassPanels, setGlassPanels
         }}
       />
 

@@ -44,6 +44,7 @@ export const DEFAULTS = {
   perTabThemes: {}, // tabId → theme id (session-scoped remnants are harmless)
   customThemes: [], // user-defined themes [{id,label,swatch,accentRgb,vars}]
   launchProfiles: [], // [{id,name,cmd,cwd,theme}] — custom tab launchers
+  glassPanels: true, // frosted backdrop-blur on panels (auto-off in perf mode)
   // — window chrome —
   quakeEnabled: true, // F12 drop-down terminal
   quakeHideOnBlur: true,

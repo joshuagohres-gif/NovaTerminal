@@ -215,7 +215,7 @@ body {
 .pane-cell:hover .pane-close { opacity: 1; }
 .pane-close:hover { color: var(--fg); }
 
-.terminal-host { position: relative; height: 100%; padding: 8px 10px; }
+.terminal-host { position: relative; height: 100%; padding: 10px 12px; }
 .xterm, .xterm-viewport { background: transparent !important; }
 .xterm-viewport::-webkit-scrollbar { width: 8px; }
 .xterm-viewport::-webkit-scrollbar-thumb { background: var(--accent-dim); border-radius: var(--r-md); }
@@ -691,4 +691,44 @@ input[type='range'] { width: 150px; accent-color: var(--accent); cursor: pointer
 .dropdown-menu li, .palette-item, .block-menu button, .stepper button,
 .search-bar button, .modal-x, .toast-x, .pane-close, .rt-del {
   transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast), opacity var(--t-fast), box-shadow var(--t-fast);
+}
+
+/* ================= visual polish — Phase B (materials) ================= */
+
+/* three-level surface elevation, derived from the theme's panel color */
+:root {
+  --surface-0: color-mix(in srgb, var(--panel) 86%, black);   /* recessed chrome */
+  --surface-2: color-mix(in srgb, var(--panel) 88%, white);   /* raised cards */
+  --shadow-2: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.topbar { background: var(--surface-0); }
+.statusbar { background: var(--surface-0); }
+.tabbar { background: color-mix(in srgb, var(--surface-0) 55%, transparent); }
+.modal, .palette, .dropdown-menu, .update-toast, .search-bar {
+  box-shadow: var(--shadow-2), var(--hl-inset);
+}
+.block-menu { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), var(--hl-inset); }
+
+/* frosted glass (gated: .glass is present only when enabled AND perf mode off).
+   With blur carrying legibility, surfaces go more transparent. */
+.app.glass .pane {
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+.app.glass .topbar,
+.app.glass .statusbar {
+  background: color-mix(in srgb, var(--surface-0) 80%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+.app.glass .modal,
+.app.glass .palette,
+.app.glass .dropdown-menu,
+.app.glass .update-toast,
+.app.glass .search-bar {
+  background: rgba(13, 12, 18, 0.78);
+  backdrop-filter: blur(18px) saturate(1.25);
+}
+.app.glass .block-menu {
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  backdrop-filter: blur(10px) saturate(1.2);
 }

@@ -173,6 +173,7 @@ export default function SettingsPanel({ open, onClose, prefs }) {
                 ))}
               </div>
             </div>
+            <Toggle label="Frosted glass panels" hint="backdrop blur · auto-off in perf mode" on={prefs.glassPanels} onChange={prefs.setGlassPanels} />
             <Toggle label="Pause video on blur" hint="stop background decode when unfocused" on={prefs.pauseBgOnBlur} onChange={prefs.setPauseBgOnBlur} />
             <div className="set-row">
               <div className="set-label">Text renderer <span className="set-hint">WebGL needs the GPU on (new tabs)</span></div>
