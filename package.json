@@ -1,6 +1,6 @@
 {
   "name": "nova-terminal",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "NovaTerminal — a cosmic, cyberpunk terminal (Electron): 100 free-use space video backgrounds, a huge image slideshow, tabs, split panes, and CRT/cursor effects.",
   "author": "Joshua Gohres",
   "license": "MIT",
