@@ -295,7 +295,7 @@ function AssetsTab() {
               const actual = t ? (t.android ? 'ANDROID' : 'HUMAN') : 'not on file'
               const hit = t ? ((r.verdict === 'POSITIVE') === !!t.android && r.verdict !== 'INCONCLUSIVE' ? '✓ correct' : r.verdict === 'INCONCLUSIVE' ? '— undecided' : '✗ WRONG') : ''
               return (
-                <Row key={r.id} head={`${r.subject} → ${r.verdict} (EQ ${r.eq})`} sub={`actual: ${actual} ${hit} · ratings ${Array.isArray(r.ratings) ? r.ratings.join('') : ''} · ${when(r.ts)}`} onDelete={() => removeChannel('aries_vk', r.id)} />
+                <Row key={r.id} head={`${r.subject} → ${r.verdict} (EQ ${r.eq})`} sub={`actual: ${actual} ${hit} · ratings ${Array.isArray(r.ratings) ? r.ratings.join('') : ''}${r.baselineUnsettled != null ? ` · baseline ${r.baselineUnsettled} unsettled` : ''} · ${when(r.ts)}`} onDelete={() => removeChannel('aries_vk', r.id)} />
               )
             })}
           </ul>
