@@ -108,6 +108,7 @@ export default function SettingsPanel({ open, onClose, prefs }) {
               <input type="range" min="0.15" max="1" step="0.05"
                 value={prefs.bgOpacity} onChange={(e) => prefs.setBgOpacity(Number(e.target.value))} />
             </div>
+            <Toggle label="System diagnostics" hint="CPU · memory · temp · battery in the status bar" on={prefs.sysStats} onChange={prefs.setSysStats} />
             <div className="set-row">
               <div className="set-label">Terminal font <span className="set-hint">any installed monospace · blank = default</span></div>
               <input

@@ -38,6 +38,7 @@ contextBridge.exposeInMainWorld('nova', {
     suggest: (prefix, cwd, limit) => ipcRenderer.invoke('history:suggest', prefix, cwd, limit)
   },
   git: { info: (dir) => ipcRenderer.invoke('git:info', dir) },
+  sys: { stats: () => ipcRenderer.invoke('sys:stats') },
   codex: {
     open: (mode) => ipcRenderer.invoke('codex:open', mode),
     list: () => ipcRenderer.invoke('codex:list'),

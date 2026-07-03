@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { getTheme } from '../lib/themes'
+import SysStats from './SysStats'
 
 // Bottom status bar. Left: cwd + git branch/dirty (from OSC 7 + git IPC).
 // Right: last command's exit code + duration, active theme, clock.
-export default function StatusBar({ info, themeId, customThemes, perfActive }) {
+export default function StatusBar({ info, themeId, customThemes, perfActive, sysStats }) {
   const [git, setGit] = useState(null)
   const [now, setNow] = useState('')
   const cwd = info?.cwd
@@ -48,6 +49,7 @@ export default function StatusBar({ info, themeId, customThemes, perfActive }) {
               {exit === 0 ? '✓' : '✗ ' + exit}{durText && <span className="sb-dur"> · {durText}</span>}
             </span>
           )}
+        <SysStats enabled={sysStats} />
         {perfActive && <span className="sb-perf" title="Performance mode engaged — effects suppressed">⚡eco</span>}
         <span className="sb-theme">{getTheme(themeId, customThemes || []).label}</span>
         <span className="sb-clock">{now}</span>

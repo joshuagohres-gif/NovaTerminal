@@ -75,6 +75,7 @@ export default function App({ quake = false }) {
   const [quakeHideOnBlur, setQuakeHideOnBlur] = useState(true)
   const [framelessPref, setFramelessPref] = useState(false)
   const [glassPanels, setGlassPanels] = useState(true)
+  const [sysStats, setSysStats] = useState(true)
   const [onBattery, setOnBattery] = useState(false)
   const [janky, setJanky] = useState(false)
   const [welcomeOpen, setWelcomeOpen] = useState(false)
@@ -253,6 +254,7 @@ export default function App({ quake = false }) {
       setQuakeHideOnBlur(s.quakeHideOnBlur)
       setFramelessPref(s.frameless)
       setGlassPanels(s.glassPanels)
+      setSysStats(s.sysStats)
       if (!s.seenWelcome) setWelcomeOpen(true)
       // Skip the boot animation if disabled or motion is reduced (setting or OS).
       if (s.bootAnim === false || s.reduceMotion || osReduce.current) setBooting(false)
@@ -269,14 +271,14 @@ export default function App({ quake = false }) {
       bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
       pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer, cmdBlocks, notifySecs,
       historyLog, safePaste, fontFamily, bgInterval, bgShuffle, customThemes, launchProfiles,
-      quakeEnabled, quakeHideOnBlur, frameless: framelessPref, glassPanels
+      quakeEnabled, quakeHideOnBlur, frameless: framelessPref, glassPanels, sysStats
     }), 300)
     return () => clearTimeout(t)
   }, [bgMode, bgIndex, autoBg, crt, cursorFx, powerMode, theme,
       bgOpacity, fontSize, bootAnim, audio, music, musicTrack, audioVolume, shellIntegration, notifyDone, reduceMotion, autosuggest, cmdColors,
       pauseBgOnBlur, perfMode, scrollback, parkTabs, renderer, cmdBlocks, notifySecs,
       historyLog, safePaste, fontFamily, bgInterval, bgShuffle, customThemes, launchProfiles,
-      quakeEnabled, quakeHideOnBlur, framelessPref, glassPanels])
+      quakeEnabled, quakeHideOnBlur, framelessPref, glassPanels, sysStats])
   useEffect(() => window.nova.pty.onExit(({ id }) => onPaneExit(id)), [])
   useEffect(() => {
     if (!autoBg || bgList.length < 2) return
@@ -622,7 +624,7 @@ export default function App({ quake = false }) {
         </section>
       </div>
 
-      <StatusBar info={activeInfo} themeId={effTheme} customThemes={customThemes} perfActive={perfActive} />
+      <StatusBar info={activeInfo} themeId={effTheme} customThemes={customThemes} perfActive={perfActive} sysStats={sysStats} />
 
       {fxCrt && <div className="crt-overlay" />}
 
@@ -665,7 +667,7 @@ export default function App({ quake = false }) {
           customThemes, setCustomThemes, launchProfiles, setLaunchProfiles,
           quakeEnabled, setQuakeEnabled, quakeHideOnBlur, setQuakeHideOnBlur,
           framelessPref, setFramelessPref, framelessActive: frameless,
-          glassPanels, setGlassPanels
+          glassPanels, setGlassPanels, sysStats, setSysStats
         }}
       />
 

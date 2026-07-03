@@ -45,6 +45,7 @@ export const DEFAULTS = {
   customThemes: [], // user-defined themes [{id,label,swatch,accentRgb,vars}]
   launchProfiles: [], // [{id,name,cmd,cwd,theme}] — custom tab launchers
   glassPanels: true, // frosted backdrop-blur on panels (auto-off in perf mode)
+  sysStats: true, // CPU/mem/battery/temp diagnostics in the status bar
   // — window chrome —
   quakeEnabled: true, // F12 drop-down terminal
   quakeHideOnBlur: true,

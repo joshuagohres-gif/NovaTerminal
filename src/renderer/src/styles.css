@@ -788,3 +788,34 @@ input[type='range'] { width: 150px; accent-color: var(--accent); cursor: pointer
 @keyframes pol-backdrop { from { opacity: 0; } to { opacity: 1; } }
 /* status-bar segments fade rather than jump */
 .sb-exit, .sb-run, .sb-git, .sb-perf { transition: opacity var(--t-fast); }
+
+/* --- system diagnostics (status bar) --- */
+.sys-stats { position: relative; display: flex; align-items: center; }
+.sys-seg {
+  display: flex; align-items: center; gap: 10px;
+  font: inherit; font-family: var(--font-mono); font-size: 11px;
+  color: var(--muted); background: none; border: none; padding: 0; cursor: pointer;
+  white-space: nowrap;
+}
+.sys-seg:hover .sys-item { color: var(--fg); }
+.sys-item { transition: color var(--t-fast); }
+.sys-item.warn { color: #ffcf5a; }
+.sys-item.bad { color: #ff6b6b; }
+.sys-watts { margin-left: 3px; color: var(--muted); font-size: 10px; }
+.sys-backdrop { position: fixed; inset: 0; z-index: 55; }
+.sys-pop {
+  position: absolute; right: 0; bottom: 26px; z-index: 56;
+  width: 300px; padding: 10px 12px;
+  background: rgba(13, 12, 18, 0.96);
+  border: 1px solid var(--panel-edge); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2), var(--hl-inset);
+  animation: pol-fade var(--t-fast) both;
+  cursor: default;
+}
+.app.glass .sys-pop { background: rgba(13, 12, 18, 0.8); backdrop-filter: blur(18px) saturate(1.25); }
+.sys-pop-head { font-family: var(--font-ui); font-size: 10px; letter-spacing: 2px; color: var(--accent); margin-bottom: 8px; }
+.sys-pop-sub { font-family: var(--font-chrome); font-size: 10px; letter-spacing: 1px; color: var(--muted); margin: 10px 0 4px; text-transform: uppercase; }
+.sys-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 11px; }
+.sys-row span { font-family: var(--font-chrome); color: var(--muted); }
+.sys-row b { font-family: var(--font-mono); font-weight: 400; color: var(--fg); }
+.sys-row.dim b { color: var(--muted); }

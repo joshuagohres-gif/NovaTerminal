@@ -9,6 +9,7 @@ import { buildSpawn, listProfiles } from './lib/spawn.js'
 import { loadSettings, saveSettings } from './lib/settings.js'
 import { buildIntegration } from './lib/shellIntegration.js'
 import { createHistoryStore } from './lib/history.js'
+import { createSysCollector } from './lib/sysinfo.js'
 
 const { autoUpdater } = electronUpdater
 
@@ -315,6 +316,13 @@ ipcMain.handle('settings:set', (_e, patch) => {
   const merged = saveSettings(settingsDir(), patch)
   if (patch && typeof patch === 'object' && 'quakeEnabled' in patch) syncQuakeShortcut(merged)
   return merged
+})
+
+// --- System diagnostics for the status bar (sampled on renderer request) ---
+let sysCollector = null
+ipcMain.handle('sys:stats', () => {
+  if (!sysCollector) sysCollector = createSysCollector({ getAppMetrics: () => app.getAppMetrics() })
+  return sysCollector.sample().catch(() => null)
 })
 
 // --- Git info for the status bar (execFile: no shell, dir validated) ---
