@@ -819,3 +819,9 @@ input[type='range'] { width: 150px; accent-color: var(--accent); cursor: pointer
 .sys-row span { font-family: var(--font-chrome); color: var(--muted); }
 .sys-row b { font-family: var(--font-mono); font-weight: 400; color: var(--fg); }
 .sys-row.dim b { color: var(--muted); }
+
+/* --- CPU sparkline (diagnostics popover) --- */
+.spark { display: block; margin: 2px 0 8px; }
+.spark-line { stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.spark-fill { fill: rgba(var(--accent-rgb), 0.12); }
+.spark-empty { margin: 2px 0 8px; font-size: 10px; color: var(--muted); font-family: var(--font-chrome); }

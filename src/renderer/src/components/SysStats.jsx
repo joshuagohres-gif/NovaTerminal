@@ -14,19 +14,46 @@ const fmtUp = (s) => {
   return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`
 }
 const PROC_LABEL = { Browser: 'main', Tab: 'renderer', GPU: 'gpu', Utility: 'utility', Zygote: 'zygote' }
+const HIST_MAX = 60 // ~2.5 min at the 2.5s poll cadence
+
+// Inline SVG sparkline (0–100 series). Pure render — no deps, no layout cost.
+function Sparkline({ series, width = 276, height = 34 }) {
+  if (!series || series.length < 2) return <div className="spark-empty">gathering samples…</div>
+  const step = width / (HIST_MAX - 1)
+  const x0 = width - (series.length - 1) * step // right-aligned: newest at the right edge
+  const pts = series.map((v, i) => {
+    const x = x0 + i * step
+    const y = height - 2 - (Math.max(0, Math.min(100, v)) / 100) * (height - 4)
+    return [x, y]
+  })
+  const line = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+  const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${height} L${pts[0][0].toFixed(1)},${height} Z`
+  return (
+    <svg className="spark" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+      <path d={area} className="spark-fill" />
+      <path d={line} className="spark-line" fill="none" />
+    </svg>
+  )
+}
 
 export default function SysStats({ enabled }) {
   const [stats, setStats] = useState(null)
   const [open, setOpen] = useState(false)
   const timerRef = useRef(null)
+  const histRef = useRef([]) // rolling CPU% samples, fed even while the popover is closed
 
   useEffect(() => {
-    if (!enabled) { setStats(null); return }
+    if (!enabled) { setStats(null); histRef.current = []; return }
     let cancelled = false
     const poll = async () => {
       if (document.hidden) return // no sampling cost while invisible
       const s = await window.nova.sys.stats().catch(() => null)
-      if (!cancelled && s) setStats(s)
+      if (cancelled || !s) return
+      if (s.cpu != null) {
+        histRef.current.push(s.cpu)
+        if (histRef.current.length > HIST_MAX) histRef.current.shift()
+      }
+      setStats(s)
     }
     poll()
     timerRef.current = setInterval(poll, 2500)
@@ -66,6 +93,7 @@ export default function SysStats({ enabled }) {
           <div className="sys-backdrop" onClick={() => setOpen(false)} />
           <div className="sys-pop">
             <div className="sys-pop-head">SYSTEM DIAGNOSTICS</div>
+            <Sparkline series={histRef.current} />
             <div className="sys-row"><span>CPU</span><b>{cpu != null ? cpu + '%' : '—'} · load {load?.toFixed(2)} / {cores} cores</b></div>
             <div className="sys-row"><span>Memory</span><b>{mem ? `${gb(mem.used)} / ${gb(mem.total)} GB (${memPct}%)` : '—'}</b></div>
             {temp != null && <div className="sys-row"><span>Hottest sensor</span><b>{temp}°C</b></div>}
