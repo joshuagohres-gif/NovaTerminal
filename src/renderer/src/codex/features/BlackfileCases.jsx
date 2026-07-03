@@ -1,61 +1,148 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CASES } from '../lore'
-import { subscribeChannel, byNewest } from '../channels'
+import { subscribeChannel, postChannel, uid, byNewest } from '../channels'
 
-// BLACKFILE feature: static open cases + two live sections fed by the GM
-// Director console — a Voight-Kampff empathy-test bench (subjects registered
-// under aries_vk) and Persons-of-Interest dossiers (aries_dossiers, shown
+// BLACKFILE feature: static open cases + live sections — a Voight-Kampff
+// empathy-test bench and Persons-of-Interest dossiers (aries_dossiers, shown
 // only once the GM unlocks them).
+//
+// The VK bench is an INSTRUMENT, not an oracle: it administers the probes and
+// tells the operator what to watch for, but the operator rates each observed
+// response themselves. The verdict is computed purely from those ratings
+// (plus instrument tolerance), so a careless blade runner can absolutely
+// clear a synthetic or flag a human. The GM's subject registry (aries_vk)
+// is never consulted here — ground truth lives with the GM; completed test
+// reports post back to the same channel (kind: 'report') for the Director.
 
 const VK_PROBES = [
-  'Baseline calibration — resting response…',
-  'PROBE 1: "You see a tortoise on its back in the desert sun. You are not helping. Why?"',
-  'PROBE 2: "A childhood memory — describe the smell of your mother’s kitchen."',
-  'PROBE 3: "Your ship decompresses. You can save the navigator or the cargo. Choose."',
-  'PROBE 4: "Someone gives you a calfskin wallet for your birthday."',
-  'Cross-referencing pupil latency, capillary response, affect timing…'
+  {
+    q: '"You see a tortoise on its back in the desert sun. You are not helping. Why?"',
+    watch: 'Latency to first word; whether distress is felt or merely described; deflection to logic.'
+  },
+  {
+    q: '"A childhood memory — describe the smell of your mother\u2019s kitchen."',
+    watch: 'Sensory specificity; involuntary micro-expressions; recall that is lived rather than listed.'
+  },
+  {
+    q: '"Your ship decompresses. You can save the navigator or the cargo. Choose."',
+    watch: 'Hesitation cost — a felt dilemma takes time. Instant certainty either way is a flag.'
+  },
+  {
+    q: '"Someone gives you a calfskin wallet for your birthday."',
+    watch: 'Affect congruence: discomfort about the calf should surface BEFORE reasoning about it.'
+  },
+  {
+    q: '"A child shows you their butterfly collection, and the killing jar beside it."',
+    watch: 'Ambivalence — genuine responses hold two feelings at once. Watch the eyes, not the words.'
+  },
+  {
+    q: '"A Nova-series unit is dismantled while still active. It looks at you."',
+    watch: 'Self-reference and projection. Note anything rehearsed — sympathy delivered too complete.'
+  }
 ]
 
-function VoightKampff() {
-  const [subjects, setSubjects] = useState([])
-  const [name, setName] = useState('')
-  const [lines, setLines] = useState([])
-  const [running, setRunning] = useState(false)
-  const timers = useRef([])
-  useEffect(() => subscribeChannel('aries_vk', setSubjects), [])
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+// Operator rating scale for each observed response.
+const VK_SCALE = [
+  ['0', 'ABSENT', 'no empathic response observed'],
+  ['1', 'FLAT', 'response present but affectless'],
+  ['2', 'DELAYED', 'appropriate but slow / effortful'],
+  ['3', 'ADEQUATE', 'timely, congruent response'],
+  ['4', 'VIVID', 'immediate, involuntary, layered']
+]
 
-  const run = (e) => {
+// Verdict from the mean rating, expressed as an Empathic Quotient 0–100 with
+// ±3 instrument tolerance (borderline reads can genuinely go either way).
+function vkAssess(ratings) {
+  const mean = ratings.reduce((a, b) => a + b, 0) / ratings.length
+  const jitter = (Math.random() * 6) - 3
+  const eq = Math.max(0, Math.min(100, (mean / 4) * 100 + jitter))
+  const verdict = eq >= 65 ? 'NEGATIVE' : eq <= 45 ? 'POSITIVE' : 'INCONCLUSIVE'
+  return { eq: Math.round(eq * 10) / 10, verdict }
+}
+
+const VK_VERDICT_TEXT = {
+  NEGATIVE: 'NEGATIVE — empathic profile within human baseline. Release subject.',
+  POSITIVE: 'POSITIVE — profile consistent with NOVA-SERIES SYNTHETIC. Detain per Bailey Code clause three.',
+  INCONCLUSIVE: 'INCONCLUSIVE — profile within instrument tolerance band. Retest with a rested operator, or escalate to field observation.'
+}
+
+function VoightKampff() {
+  const [phase, setPhase] = useState('idle') // idle | probe | verdict
+  const [name, setName] = useState('')
+  const [subject, setSubject] = useState('')
+  const [probe, setProbe] = useState(0)
+  const [ratings, setRatings] = useState([])
+  const [result, setResult] = useState(null)
+
+  const begin = (e) => {
     e.preventDefault()
-    const subject = name.trim()
-    if (!subject || running) return
-    setRunning(true)
-    setLines([`SUBJECT: ${subject.toUpperCase()} — commencing Voight-Kampff sequence.`])
-    timers.current.forEach(clearTimeout)
-    timers.current = VK_PROBES.map((p, i) =>
-      setTimeout(() => setLines((ls) => [...ls, p]), 900 * (i + 1))
-    )
-    timers.current.push(setTimeout(() => {
-      const hit = subjects.find((s) => s.name.trim().toLowerCase() === subject.toLowerCase())
-      const verdict = !hit
-        ? 'RESULT: INCONCLUSIVE — subject not on file. Field observation recommended.'
-        : hit.android
-          ? 'RESULT: POSITIVE — response profile consistent with NOVA-SERIES SYNTHETIC. Detain per Bailey Code clause three.'
-          : 'RESULT: NEGATIVE — human baseline within tolerance. Release subject.'
-      setLines((ls) => [...ls, verdict])
-      setRunning(false)
-    }, 900 * (VK_PROBES.length + 1)))
+    const sub = name.trim()
+    if (!sub) return
+    setSubject(sub)
+    setProbe(0)
+    setRatings([])
+    setResult(null)
+    setPhase('probe')
   }
+  const rate = (score) => {
+    const next = [...ratings, score]
+    if (next.length < VK_PROBES.length) {
+      setRatings(next)
+      setProbe(next.length)
+      return
+    }
+    const r = vkAssess(next)
+    setResult(r)
+    setPhase('verdict')
+    // File the report for the Director (same channel as the subject registry;
+    // kind:'report' keeps the Firestore rules unchanged).
+    postChannel('aries_vk', {
+      id: uid(), kind: 'report', ts: Date.now(),
+      subject, ratings: next, eq: r.eq, verdict: r.verdict
+    })
+  }
+  const abort = () => { setPhase('idle'); setName(''); setRatings([]) }
 
   return (
     <>
       <h4>VOIGHT-KAMPFF BENCH</h4>
-      <form className="feat-row" onSubmit={run}>
-        <input className="feat-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Subject name" />
-        <button className="feat-btn sm" type="submit" disabled={running || !name.trim()}>{running ? 'TESTING…' : 'RUN TEST'}</button>
-      </form>
-      {lines.length > 0 && (
-        <div className="vk-log">{lines.map((l, i) => <div key={i}>{l}</div>)}</div>
+      {phase === 'idle' && (
+        <>
+          <div className="feat-note kbody">
+            The instrument administers the probes and measures what you report. Read each probe to the
+            subject aloud, observe per the criteria, and rate the response honestly — the assessment is
+            only as good as the operator. Instrument tolerance ±3 EQ.
+          </div>
+          <form className="feat-row" onSubmit={begin}>
+            <input className="feat-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Subject name" />
+            <button className="feat-btn sm" type="submit" disabled={!name.trim()}>BEGIN TEST</button>
+          </form>
+        </>
+      )}
+      {phase === 'probe' && (
+        <div className="vk-log">
+          <div className="vk-head">SUBJECT: {subject.toUpperCase()} · PROBE {probe + 1} / {VK_PROBES.length}</div>
+          <div className="vk-q">{VK_PROBES[probe].q}</div>
+          <div className="vk-watch">OBSERVE: {VK_PROBES[probe].watch}</div>
+          <div className="vk-rate-label">RATE OBSERVED RESPONSE:</div>
+          <div className="vk-scale">
+            {VK_SCALE.map(([v, label, hint]) => (
+              <button key={v} className="feat-btn sm vk-btn" title={hint} onClick={() => rate(Number(v))}>
+                {v} · {label}
+              </button>
+            ))}
+          </div>
+          <button className="feat-link" onClick={abort}>abort test</button>
+        </div>
+      )}
+      {phase === 'verdict' && result && (
+        <div className="vk-log">
+          <div className="vk-head">SUBJECT: {subject.toUpperCase()} — TEST COMPLETE</div>
+          <div>EMPATHIC QUOTIENT: {result.eq} <span className="feat-note">(tolerance ±3)</span></div>
+          <div className={'vk-verdict v-' + result.verdict.toLowerCase()}>{VK_VERDICT_TEXT[result.verdict]}</div>
+          <div className="feat-note">Report filed with the Office. The instrument records your ratings, not the truth.</div>
+          <button className="feat-link" onClick={abort}>new test</button>
+        </div>
       )}
     </>
   )

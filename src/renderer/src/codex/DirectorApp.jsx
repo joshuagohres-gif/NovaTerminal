@@ -252,7 +252,10 @@ function InterceptsTab() {
 }
 
 function AssetsTab() {
-  const vk = useChannel('aries_vk')
+  const vkAll = useChannel('aries_vk')
+  const vk = vkAll.filter((s) => s.kind !== 'report')
+  const reports = vkAll.filter((s) => s.kind === 'report')
+  const truthOf = (subject) => vk.find((s) => s.name.trim().toLowerCase() === (subject || '').trim().toLowerCase())
   const dossiers = useChannel('aries_dossiers')
   const [name, setName] = useState('')
   const [android, setAndroid] = useState(false)
@@ -283,6 +286,21 @@ function AssetsTab() {
           <Row key={s.id} head={s.name} sub={s.android ? 'ANDROID' : 'HUMAN'} onDelete={() => removeChannel('aries_vk', s.id)} />
         ))}
       </ul>
+      {reports.length > 0 && (
+        <>
+          <h4>VK TEST REPORTS (operator-scored — truth shown for your eyes)</h4>
+          <ul className="feat-list">
+            {reports.map((r) => {
+              const t = truthOf(r.subject)
+              const actual = t ? (t.android ? 'ANDROID' : 'HUMAN') : 'not on file'
+              const hit = t ? ((r.verdict === 'POSITIVE') === !!t.android && r.verdict !== 'INCONCLUSIVE' ? '✓ correct' : r.verdict === 'INCONCLUSIVE' ? '— undecided' : '✗ WRONG') : ''
+              return (
+                <Row key={r.id} head={`${r.subject} → ${r.verdict} (EQ ${r.eq})`} sub={`actual: ${actual} ${hit} · ratings ${Array.isArray(r.ratings) ? r.ratings.join('') : ''} · ${when(r.ts)}`} onDelete={() => removeChannel('aries_vk', r.id)} />
+              )
+            })}
+          </ul>
+        </>
+      )}
       <h4>DOSSIERS (BLACKFILE)</h4>
       <form className="dir-form col" onSubmit={addDossier}>
         <input value={dName} onChange={(e) => setDName(e.target.value)} placeholder="Person of interest" />

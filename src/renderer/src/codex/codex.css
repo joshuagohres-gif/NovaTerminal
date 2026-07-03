@@ -435,3 +435,15 @@ textarea.feat-input { width: 100%; resize: vertical; }
 }
 .dir-form button.on { background: transparent; color: var(--f-accent); }
 .dir-balances { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; margin-bottom: 12px; opacity: 0.9; }
+
+/* Voight-Kampff bench: operator-scored instrument */
+.vk-head { font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 2px; color: var(--f-accent); margin-bottom: 8px; }
+.vk-q { font-size: 13px; margin-bottom: 6px; }
+.vk-watch { font-size: 11px; opacity: 0.75; margin-bottom: 10px; }
+.vk-rate-label { font-size: 10px; letter-spacing: 1.5px; opacity: 0.8; margin-bottom: 6px; }
+.vk-scale { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.vk-btn { letter-spacing: 0.5px; }
+.vk-verdict { margin: 8px 0; font-weight: 700; letter-spacing: 0.5px; }
+.vk-verdict.v-positive { color: #ff5f6b; }
+.vk-verdict.v-negative { color: color-mix(in srgb, var(--f-accent) 70%, #7ae0a8); }
+.vk-verdict.v-inconclusive { color: #e8b64c; }
